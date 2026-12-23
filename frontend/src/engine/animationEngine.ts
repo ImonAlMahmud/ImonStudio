@@ -59,6 +59,9 @@ export interface ComputedTransform {
   scaleX: number;
   scaleY: number;
   rotation: number;
+  rotateX: number;
+  rotateY: number;
+  perspective: number;
   opacity: number;
   blur: number;
   borderRadius: number;
@@ -178,6 +181,9 @@ export function computeLayerState(
   let scaleX = interpolateKeyframes(layer.keyframes || [], "scale_x", sceneTime, layer.scale_x ?? 1);
   let scaleY = interpolateKeyframes(layer.keyframes || [], "scale_y", sceneTime, layer.scale_y ?? 1);
   let rotation = interpolateKeyframes(layer.keyframes || [], "rotation", sceneTime, layer.rotation ?? 0);
+  let rotateX = Number(layer.style?.tiltAngleX ?? 0);
+  let rotateY = Number(layer.style?.tiltAngleY ?? 0);
+  const perspective = Number(layer.style?.perspective ?? 920);
   let opacity = interpolateKeyframes(layer.keyframes || [], "opacity", sceneTime, layer.opacity ?? 1);
   let blur = interpolateKeyframes(layer.keyframes || [], "blur", sceneTime, baseBlur);
   let borderRadius = interpolateKeyframes(layer.keyframes || [], "border_radius", sceneTime, baseRadius);
@@ -258,6 +264,32 @@ export function computeLayerState(
       case "drawOn":
       case "animatedBorder":
         drawProgress = t;
+        break;
+      case "angleZoomIn": {
+        const dir = ent.direction === "left" ? -1 : 1;
+        opacity *= clamp01(raw * 2.0);
+        const back = easeOutBack(raw);
+        scaleX *= 0.68 + 0.32 * back;
+        scaleY *= 0.68 + 0.32 * back;
+        rotateY += (1 - t) * 26 * intensity * dir;
+        rotateX += (1 - t) * 12 * intensity;
+        y += (1 - t) * 55 * intensity;
+        break;
+      }
+      case "morphIn": {
+        opacity *= clamp01(raw * 2.4);
+        const m = easeOutBack(raw);
+        scaleX *= 0.42 + 0.58 * m;
+        scaleY *= 0.42 + 0.58 * m;
+        const targetR = baseRadius > 0 ? baseRadius : 20;
+        borderRadius = targetR + (1 - t) * 180 * intensity;
+        const radPct = Math.round(18 + 82 * t);
+        clipPath = `inset(0% 0% 0% 0% round ${Math.round((1 - t) * 140)}px)`;
+        if (radPct < 98) {
+          clipPath = `circle(${radPct}% at 50% 50%)`;
+        }
+        break;
+      }
         break;
       case "kenBurns": {
         const kp = clamp01(localTime / clipDuration);
@@ -367,6 +399,26 @@ export function computeLayerState(
       const eased = applyEasing(kp, "easeInOut");
       scaleX *= 1 + 0.3 * intensity * eased;
       scaleY *= 1 + 0.3 * intensity * eased;
+    } else if (adv.preset === "angleZoom") {
+      const eased = applyEasing(kp, "easeInOut");
+      const dir = adv.direction === "left" ? -1 : 1;
+      scaleX *= 0.93 + 0.14 * intensity * eased;
+      scaleY *= 0.93 + 0.14 * intensity * eased;
+      rotateY += (0.5 - eased) * 20 * intensity * dir;
+      rotateX += Math.sin(kp * Math.PI) * 6 * intensity;
+    } else if (adv.preset === "focusZoom") {
+      // Smoothly zooms into target area during middle of clip, holds, and eases back
+      const focusCurve = Math.sin(kp * Math.PI);
+      const zAmt = 0.28 * intensity * focusCurve;
+      scaleX *= 1 + zAmt;
+      scaleY *= 1 + zAmt;
+      rotateY += focusCurve * 4 * intensity;
+    } else if (adv.preset === "morphPulse") {
+      const wave = 0.5 + 0.5 * Math.sin(localTime * 2.4);
+      const baseR = borderRadius > 0 ? borderRadius : 18;
+      borderRadius = baseR + wave * 12 * intensity;
+      scaleX *= 1 + wave * 0.025 * intensity;
+      scaleY *= 1 + wave * 0.025 * intensity;
     } else if (adv.preset === "drawOn" || adv.preset === "animatedBorder") {
       drawProgress = clamp01(localTime / Math.max(0.2, adv.duration ?? 0.8));
     }
@@ -380,6 +432,9 @@ export function computeLayerState(
     scaleX,
     scaleY,
     rotation,
+    rotateX,
+    rotateY,
+    perspective,
     opacity: clamp01(opacity),
     blur: Math.max(0, blur),
     borderRadius: Math.max(0, borderRadius),
@@ -391,32 +446,12 @@ export function computeLayerState(
   };
 }
 
-const MESH_ACCENTS: Record<string, string[]> = {
-  indigo: ["#6366f1", "#60a5fa", "#c084fc"],
-  sky: ["#2563eb", "#38bdf8", "#818cf8"],
-  pink: ["#ec4899", "#fb7185", "#f9a8d4"],
-  teal: ["#0d9488", "#2dd4bf", "#60a5fa"],
-  orange: ["#f97316", "#fbbf24", "#fb7185"],
-};
-
-/** Static CSS version of the renderer's animated mesh background (used by editor / template previews). */
-export function meshCss(bg: Record<string, any>): string {
-  const [a, b, c] = MESH_ACCENTS[bg.accent as string] || MESH_ACCENTS.indigo;
-  if (bg.look === "dark") {
-    return `radial-gradient(circle at 85% 100%, ${a}e6 0%, ${a}00 55%), radial-gradient(circle at 10% 90%, ${c}99 0%, ${c}00 45%), radial-gradient(circle at 70% 0%, ${b}7a 0%, ${b}00 40%), #05070f`;
-  }
-  return `radial-gradient(circle at 12% 95%, ${b}8c 0%, ${b}00 60%), radial-gradient(circle at 92% 88%, ${c}80 0%, ${c}00 52%), radial-gradient(circle at 88% 6%, ${a}59 0%, ${a}00 45%), radial-gradient(circle at 8% 8%, ${c}40 0%, ${c}00 40%), #f5f7ff`;
-}
-
 export function buildBackgroundCss(bg: Record<string, any> | null | undefined): string {
   if (!bg || typeof bg !== "object") {
     return "linear-gradient(135deg, #0f172a, #1e293b)";
   }
   if (bg.type === "solid") {
     return bg.color1 || "#0f172a";
-  }
-  if (bg.type === "mesh") {
-    return meshCss(bg);
   }
   const c1 = bg.color1 || "#0f172a";
   const c2 = bg.color2 || "#1e293b";

@@ -15,10 +15,10 @@ interface Props {
   onOpenAiImprove?: () => void;
 }
 
-const ENTRANCE_PRESETS = ["none", "fadeIn", "slideUp", "slideDown", "slideLeft", "slideRight", "zoomIn", "popIn", "bounceIn", "scaleUp", "typewriter", "textReveal", "maskReveal", "drawOn", "animatedBorder"];
+const ENTRANCE_PRESETS = ["none", "fadeIn", "slideUp", "slideDown", "slideLeft", "slideRight", "zoomIn", "angleZoomIn", "morphIn", "popIn", "bounceIn", "scaleUp", "typewriter", "textReveal", "maskReveal", "drawOn", "animatedBorder"];
 const EXIT_PRESETS = ["none", "fadeOut", "slideOut", "zoomOut", "scaleDown"];
 const EMPHASIS_PRESETS = ["none", "pulse", "shake", "bounce", "glow", "flash", "floating", "attentionHighlight"];
-const ADVANCED_PRESETS = ["none", "kenBurns", "parallax", "cameraZoom", "drawOn", "animatedBorder"];
+const ADVANCED_PRESETS = ["none", "angleZoom", "focusZoom", "morphPulse", "kenBurns", "parallax", "cameraZoom", "drawOn", "animatedBorder"];
 const EASINGS = ["linear", "easeIn", "easeOut", "easeInOut", "cubicBezier"];
 const KF_PROPS = [
   { id: "x", label: "Position X" },

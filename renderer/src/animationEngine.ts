@@ -59,6 +59,9 @@ export interface ComputedTransform {
   scaleX: number;
   scaleY: number;
   rotation: number;
+  rotateX: number;
+  rotateY: number;
+  perspective: number;
   opacity: number;
   blur: number;
   borderRadius: number;
@@ -178,6 +181,9 @@ export function computeLayerState(
   let scaleX = interpolateKeyframes(layer.keyframes || [], "scale_x", sceneTime, layer.scale_x ?? 1);
   let scaleY = interpolateKeyframes(layer.keyframes || [], "scale_y", sceneTime, layer.scale_y ?? 1);
   let rotation = interpolateKeyframes(layer.keyframes || [], "rotation", sceneTime, layer.rotation ?? 0);
+  let rotateX = Number(layer.style?.tiltAngleX ?? 0);
+  let rotateY = Number(layer.style?.tiltAngleY ?? 0);
+  const perspective = Number(layer.style?.perspective ?? 920);
   let opacity = interpolateKeyframes(layer.keyframes || [], "opacity", sceneTime, layer.opacity ?? 1);
   let blur = interpolateKeyframes(layer.keyframes || [], "blur", sceneTime, baseBlur);
   let borderRadius = interpolateKeyframes(layer.keyframes || [], "border_radius", sceneTime, baseRadius);
@@ -258,6 +264,32 @@ export function computeLayerState(
       case "drawOn":
       case "animatedBorder":
         drawProgress = t;
+        break;
+      case "angleZoomIn": {
+        const dir = ent.direction === "left" ? -1 : 1;
+        opacity *= clamp01(raw * 2.0);
+        const back = easeOutBack(raw);
+        scaleX *= 0.68 + 0.32 * back;
+        scaleY *= 0.68 + 0.32 * back;
+        rotateY += (1 - t) * 26 * intensity * dir;
+        rotateX += (1 - t) * 12 * intensity;
+        y += (1 - t) * 55 * intensity;
+        break;
+      }
+      case "morphIn": {
+        opacity *= clamp01(raw * 2.4);
+        const m = easeOutBack(raw);
+        scaleX *= 0.42 + 0.58 * m;
+        scaleY *= 0.42 + 0.58 * m;
+        const targetR = baseRadius > 0 ? baseRadius : 20;
+        borderRadius = targetR + (1 - t) * 180 * intensity;
+        const radPct = Math.round(18 + 82 * t);
+        clipPath = `inset(0% 0% 0% 0% round ${Math.round((1 - t) * 140)}px)`;
+        if (radPct < 98) {
+          clipPath = `circle(${radPct}% at 50% 50%)`;
+        }
+        break;
+      }
         break;
       case "kenBurns": {
         const kp = clamp01(localTime / clipDuration);
@@ -367,6 +399,26 @@ export function computeLayerState(
       const eased = applyEasing(kp, "easeInOut");
       scaleX *= 1 + 0.3 * intensity * eased;
       scaleY *= 1 + 0.3 * intensity * eased;
+    } else if (adv.preset === "angleZoom") {
+      const eased = applyEasing(kp, "easeInOut");
+      const dir = adv.direction === "left" ? -1 : 1;
+      scaleX *= 0.93 + 0.14 * intensity * eased;
+      scaleY *= 0.93 + 0.14 * intensity * eased;
+      rotateY += (0.5 - eased) * 20 * intensity * dir;
+      rotateX += Math.sin(kp * Math.PI) * 6 * intensity;
+    } else if (adv.preset === "focusZoom") {
+      // Smoothly zooms into target area during middle of clip, holds, and eases back
+      const focusCurve = Math.sin(kp * Math.PI);
+      const zAmt = 0.28 * intensity * focusCurve;
+      scaleX *= 1 + zAmt;
+      scaleY *= 1 + zAmt;
+      rotateY += focusCurve * 4 * intensity;
+    } else if (adv.preset === "morphPulse") {
+      const wave = 0.5 + 0.5 * Math.sin(localTime * 2.4);
+      const baseR = borderRadius > 0 ? borderRadius : 18;
+      borderRadius = baseR + wave * 12 * intensity;
+      scaleX *= 1 + wave * 0.025 * intensity;
+      scaleY *= 1 + wave * 0.025 * intensity;
     } else if (adv.preset === "drawOn" || adv.preset === "animatedBorder") {
       drawProgress = clamp01(localTime / Math.max(0.2, adv.duration ?? 0.8));
     }
@@ -380,6 +432,9 @@ export function computeLayerState(
     scaleX,
     scaleY,
     rotation,
+    rotateX,
+    rotateY,
+    perspective,
     opacity: clamp01(opacity),
     blur: Math.max(0, blur),
     borderRadius: Math.max(0, borderRadius),

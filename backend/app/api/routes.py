@@ -1905,6 +1905,14 @@ async def refine_project_scene(project_id: str, payload: AIRefineRequest, db: Se
                 if isinstance(ul.get("animation"), dict):
                     lyr.animation_json = json.dumps(ul["animation"])
 
+        if isinstance(updated.get("subtitle_style"), dict):
+            sub_patch = updated["subtitle_style"]
+            subs = db.scalars(select(SubtitleTrack).where(SubtitleTrack.project_id == project_id)).all()
+            for sub in subs:
+                st = json.loads(sub.style_json or "{}")
+                st.update(sub_patch)
+                sub.style_json = json.dumps(st)
+
     db.commit()
     for sc in target_scenes:
         db.refresh(sc)

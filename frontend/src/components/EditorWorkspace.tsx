@@ -3,7 +3,7 @@ import {
   ArrowLeft, Clapperboard, Layers, Image as ImageIcon, Shapes, Mic,
   Subtitles, Film, Undo2, Redo2, Save, Plus, Copy, Trash2, Eye, EyeOff,
   Lock, Unlock, Type, Square, Circle, Minus, ArrowRight, Highlighter,
-  ArrowUp, ArrowDown, Bookmark, CheckCircle2, Sparkles, Loader2, Play, Pause,
+  ArrowUp, ArrowDown, Bookmark, CheckCircle2, Sparkles, Loader2, Play, Pause, Palette,
 } from "lucide-react";
 import {
   Asset, AudioTrack, Layer, Project, RenderJob, Scene, SubtitleTrack, api,
@@ -41,6 +41,9 @@ export const EditorWorkspace: React.FC<Props> = ({ projectId, onBack }) => {
   const [activeRenderJob, setActiveRenderJob] = useState<RenderJob | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [themeScope, setThemeScope] = useState<"scene" | "project">("project");
+  const [customThemeColor, setCustomThemeColor] = useState("#0d9488");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("saved");
   const [toast, setToast] = useState("");
   const [loading, setLoading] = useState(true);
@@ -111,7 +114,14 @@ export const EditorWorkspace: React.FC<Props> = ({ projectId, onBack }) => {
       });
       const updatedMap = new Map(res.scenes.map((s) => [s.id, s]));
       setScenes((prev) => prev.map((s) => updatedMap.get(s.id) || s));
+      try {
+        const b = await api.bundle(projectId);
+        setSubtitles(b.subtitles);
+      } catch {
+        // non-blocking
+      }
       setAiOpen(false);
+      setThemeOpen(false);
       showToast(res.summary || (res.used_ai ? "AI updated visuals!" : "Visual style applied!"));
     } catch (e: any) {
       showToast(`AI Error: ${e.message}`);
@@ -581,6 +591,115 @@ export const EditorWorkspace: React.FC<Props> = ({ projectId, onBack }) => {
             {playing && playAll ? <Pause size={12} /> : <Play size={12} />}
             {playing && playAll ? "Pause Video" : "Play Full Video"}
           </button>
+          <div style={{ position: "relative" }}>
+            <button
+              className="ed-btn xs"
+              onClick={() => setThemeOpen((v) => !v)}
+              disabled={!activeScene || aiBusy}
+              title="1-click Color Theme (Background, Pills & Subtitle Highlight)"
+            >
+              <Palette size={12} /> Color Theme
+            </button>
+            {themeOpen && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 8px)",
+                  right: 0,
+                  width: 260,
+                  background: "#0f172a",
+                  border: "1px solid rgba(148,163,184,0.28)",
+                  borderRadius: 12,
+                  padding: 12,
+                  boxShadow: "0 18px 44px rgba(0,0,0,0.55)",
+                  zIndex: 10060,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, fontWeight: 700, color: "#e2e8f0" }}>
+                  <span>Quick Color Theme</span>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <button
+                      className={`ed-btn xs ${themeScope === "scene" ? "primary" : ""}`}
+                      onClick={() => setThemeScope("scene")}
+                    >
+                      Scene
+                    </button>
+                    <button
+                      className={`ed-btn xs ${themeScope === "project" ? "primary" : ""}`}
+                      onClick={() => setThemeScope("project")}
+                    >
+                      All
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <button
+                    className="ed-btn xs"
+                    style={{ flex: 1, justifyContent: "center" }}
+                    onClick={() => runAiRefine({ preset: "aurora_light", scope: themeScope })}
+                  >
+                    Aurora Light
+                  </button>
+                  <button
+                    className="ed-btn xs"
+                    style={{ flex: 1, justifyContent: "center" }}
+                    onClick={() => runAiRefine({ preset: "cinematic_dark", scope: themeScope })}
+                  >
+                    Cinematic Dark
+                  </button>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                  {[
+                    { id: "teal_glow", label: "Teal", hex: "#0d9488" },
+                    { id: "sky_fresh", label: "Sky", hex: "#0284c7" },
+                    { id: "indigo_pro", label: "Indigo", hex: "#4f46e5" },
+                    { id: "pink_pop", label: "Pink", hex: "#db2777" },
+                    { id: "orange_warm", label: "Orange", hex: "#ea580c" },
+                  ].map((sw) => (
+                    <button
+                      key={sw.id}
+                      onClick={() => runAiRefine({ preset: sw.id, scope: themeScope })}
+                      title={`Apply ${sw.label} accent to ${themeScope === "project" ? "All Scenes" : "This Scene"} + Pills + Subtitles`}
+                      style={{
+                        flex: 1,
+                        height: 30,
+                        borderRadius: 8,
+                        border: "2px solid rgba(255,255,255,0.22)",
+                        background: sw.hex,
+                        cursor: "pointer",
+                        color: "#fff",
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {sw.label}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, paddingTop: 4, borderTop: "1px solid rgba(148,163,184,0.18)" }}>
+                  <input
+                    type="color"
+                    value={customThemeColor}
+                    onChange={(e) => setCustomThemeColor(e.target.value)}
+                    title="Pick any custom theme color"
+                    style={{ width: 32, height: 28, padding: 0, border: "1px solid rgba(255,255,255,0.25)", borderRadius: 6, background: "transparent", cursor: "pointer" }}
+                  />
+                  <span style={{ fontSize: 11, color: "#cbd5e1", fontFamily: "monospace", flex: 1 }}>
+                    {customThemeColor.toUpperCase()}
+                  </span>
+                  <button
+                    className="ed-btn xs primary"
+                    onClick={() => runAiRefine({ prompt: `custom_hex:${customThemeColor}`, preset: null, scope: themeScope })}
+                  >
+                    Apply Color
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <button
             className="ed-btn xs ai-primary"
             onClick={() => setAiOpen(true)}

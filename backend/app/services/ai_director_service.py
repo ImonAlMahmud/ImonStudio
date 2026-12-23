@@ -324,6 +324,7 @@ def _apply_look_palette(scene_snapshot: dict[str, Any], look: str, accent: str) 
 
     return {
         "background": {"type": "mesh", "look": look, "accent": accent},
+        "subtitle_style": {"highlightColor": chip_bg},
         "notes": f"Applied {'Cinematic Dark' if dark else 'Aurora Light'} ({accent} accent)",
         "layers": out_layers,
     }
@@ -337,8 +338,23 @@ def local_visual_refine(
     """Deterministic local visual enhancer for instant presets and offline prompt styling."""
     p = (prompt or "").lower()
     cur_bg = scene_snapshot.get("background") or {}
-    cur_look = cur_bg.get("look") if cur_bg.get("type") == "mesh" else "dark"
-    cur_accent = cur_bg.get("accent") if cur_bg.get("type") == "mesh" else "indigo"
+    cur_look = cur_bg.get("look") or ("light" if str(cur_bg.get("color1", "")).lower().startswith("#e") or str(cur_bg.get("color1", "")).lower().startswith("#f") else "dark")
+    cur_accent = cur_bg.get("accent") or "indigo"
+    # Infer accent from custom gradient hex if user already painted a custom gradient
+    c2 = str(cur_bg.get("color2") or "").lower()
+    if cur_bg.get("type") == "gradient" and c2.startswith("#") and len(c2) == 7:
+        try:
+            r, g, b = int(c2[1:3], 16), int(c2[3:5], 16), int(c2[5:7], 16)
+            if r > 180 and g < 110 and b < 130:
+                cur_accent = "pink"
+            elif b > 170 and r < 100:
+                cur_accent = "sky"
+            elif g > 150 and r < 90:
+                cur_accent = "teal"
+            elif r > 200 and g > 100 and b < 80:
+                cur_accent = "orange"
+        except Exception:
+            pass
 
     preset_map = {
         "aurora_light": ("light", cur_accent),
@@ -396,6 +412,29 @@ def local_visual_refine(
             out_layers.append({"id": lyr["id"], "style": lyr.get("style") or {}, "animation": anim})
         return {"transition": "zoom", "notes": "Added zoom transition & staggered motion", "layers": out_layers}
 
+    # Custom hex color support (e.g. from Quick Color Theme picker: "custom_hex:#bb1e35")
+    hex_match = re.search(r"#([0-9a-fA-F]{6})\b", prompt or "")
+    if hex_match and ("custom_hex" in p or "color" in p or "theme" in p or "pill" in p or "subtitle" in p):
+        custom_hex = f"#{hex_match.group(1).lower()}"
+        res = _apply_look_palette(scene_snapshot, cur_look, cur_accent)
+        for lyr in res["layers"]:
+            orig = next((x for x in scene_snapshot.get("layers", []) if x["id"] == lyr["id"]), {})
+            st = lyr["style"]
+            name_l = (orig.get("name") or "").lower()
+            if orig.get("layer_type") in ("text", "subtitle") and (st.get("backgroundColor") or "pill" in name_l or "badge" in name_l or "cta" in name_l or "button" in name_l):
+                st["backgroundColor"] = custom_hex
+                st["color"] = "#ffffff"
+            elif orig.get("layer_type") == "highlight_box":
+                st["borderColor"] = custom_hex
+                st["fill"] = custom_hex
+            elif orig.get("layer_type") in ("line", "arrow"):
+                st["strokeColor"] = custom_hex
+                st["fill"] = custom_hex
+        res["background"] = {"type": "gradient", "look": cur_look, "accent": cur_accent, "color1": "#eef2ff" if cur_look == "light" else "#090d16", "color2": custom_hex}
+        res["subtitle_style"] = {"highlightColor": custom_hex}
+        res["notes"] = f"Applied custom color theme ({custom_hex})"
+        return res
+
     # Natural-language keyword interpretation
     target_look = cur_look
     if any(w in p for w in ("light", "aurora", "bright", "white", "clean", "apple")):
@@ -416,6 +455,11 @@ def local_visual_refine(
             break
 
     res = _apply_look_palette(scene_snapshot, target_look, target_accent)
+    # If user specifically asked to style pill/eyebrow/subtitle without asking to change background, keep custom gradient if present
+    wants_pill_or_sub = any(w in p for w in ("eyebrow", "pill", "badge", "subtitle", "highlight", "highlighter", "button"))
+    wants_bg_change = any(w in p for w in ("background", "bg", "aurora", "dark", "light", "mesh", "theme", "sky", "pink", "teal", "orange", "indigo"))
+    if wants_pill_or_sub and not wants_bg_change and cur_bg.get("type") == "gradient":
+        res["background"] = cur_bg
     if any(w in p for w in ("zoom", "slide", "wipe", "fade", "blur", "push")):
         for tr in ("zoom", "slide", "wipe", "fade", "blur", "push"):
             if tr in p:
@@ -444,18 +488,25 @@ async def improve_scene_visuals(
     """Use configured LLM for custom prompts when available; otherwise use local_visual_refine."""
     if preset:
         return local_visual_refine(scene_snapshot, prompt, preset), False
+    if "custom_hex:" in (prompt or "").lower():
+        return local_visual_refine(scene_snapshot, prompt, None), False
     api_key = get_ai_api_key(provider)
     if not api_key:
         return local_visual_refine(scene_snapshot, prompt, None), False
-    data = await refine_scene_with_ai(
-        scene_snapshot=scene_snapshot,
-        prompt=prompt,
-        provider=provider,
-        model=model,
-        cloudflare_account_id=cloudflare_account_id,
-        opencode_base_url=opencode_base_url,
-    )
-    return data, True
+    try:
+        data = await refine_scene_with_ai(
+            scene_snapshot=scene_snapshot,
+            prompt=prompt,
+            provider=provider,
+            model=model,
+            cloudflare_account_id=cloudflare_account_id,
+            opencode_base_url=opencode_base_url,
+        )
+        return data, True
+    except Exception:
+        fallback = local_visual_refine(scene_snapshot, prompt, None)
+        fallback["notes"] = f"{fallback.get('notes', 'Styled locally')} (AI busy — local engine used)"
+        return fallback, False
 
 
 async def refine_scene_with_ai(

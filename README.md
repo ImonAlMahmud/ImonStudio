@@ -19,7 +19,9 @@ Create agency-quality SaaS promos, WordPress plugin launches, and bilingual (Eng
 
 Most video tools force you into cloud subscriptions, watermarks, or heavy GPU requirements. **ImonStudio** runs **100% locally on standard Windows PCs** (tested on Intel Core i5-6500 · 8 GB RAM · No GPU) and automates the entire production pipeline:
 
-- **Aurora Light & Cinematic Dark Design System**: Animated CPU-friendly mesh gradients, film-grain overlays, macOS browser windows, iPhone mockups, and syntax-highlighted Terminal code cards.
+- **3D SaaS Motion & Design System**: Animated **Aurora Light** & **Cinematic Dark** mesh gradients, **3D Angle Zoom / Focus Zoom / Circle-to-Card Morph** (`perspective`, `rotateX/Y`), macOS browser windows, iPhone mockups, and line-by-line typing Terminal code cards.
+- **Native Animated SaaS Widgets**: Real animated vector UI components (`SaaSWidgetRenderer`) — live 6-digit OTP typing cards, anti-spam checklists, interactive WordPress Admin queues, role cards, and animated mouse cursor click ripples — synced in both Studio preview and Remotion render.
+- **1-Click Quick Color Theme + Custom Hex Picker**: Instantly switch between Light/Dark looks, 5 curated swatches, or any custom `#RRGGBB` color right from the Studio top bar — updating backgrounds, eyebrow pills, badges, and 7-word karaoke subtitle highlight colors together.
 - **Auto SaaS Tutorial Builder**: Upload a raw screen recording (`.mp4`/`.webm`/`.mov`) → auto-transcribe with **Faster-Whisper** (English & Unicode বাংলা) → slice per-step clips → add step badges, highlight annotations, SaaS zoom-in/out keyframes, 7-word karaoke subtitles, voiceover, BGM & SFX.
 - **Video Direction `.md` Engine + Live Web Capture**: Fill out a simple Markdown script (`video_direction_demo.md`) with local asset paths or live `Capture URL:` links — Studio captures desktop/mobile screenshots or smooth scrolling MP4s via headless Chrome and builds the complete timeline automatically.
 - **100% Original, Royalty-Free Audio Suite**:
@@ -31,14 +33,17 @@ Most video tools force you into cloud subscriptions, watermarks, or heavy GPU re
 
 ## 📸 Screenshots
 
-### Studio Timeline Editor — Device Mockups, SaaS Zoom & 7-Word Highlight Subtitles
-![Studio Editor with Browser, Phone Mockup, Email OTP Card & Karaoke Subtitles](docs/screenshots/studio-otp-zoom.png)
+### Studio Timeline Editor — 3D Browser/Phone Mockups, Animated OTP & 7-Word Highlight Subtitles
+![Studio Editor with 3D Browser, Phone Mockup, Animated Email OTP Card & Karaoke Subtitles](docs/screenshots/studio-otp-zoom.png)
 
-### Font Awesome Iconized Feature Cards & Role Isolation
-![Studio Editor Scene with Font Awesome Iconized Role Cards](docs/screenshots/studio-role-cards.png)
+### Native Animated SaaS UI — WordPress Admin Queue & Live Operations
+![Studio Editor Scene with Animated WordPress Admin Queue and SaaS Operations](docs/screenshots/studio-role-cards.png)
 
-### Cinematic Dark Look — Syntax-Highlighted Terminal & Browser Preview
-![Cinematic Dark Scene with macOS Terminal Code Preview and Browser Window](docs/screenshots/studio-terminal-dark.png)
+### Cinematic Dark Look — Typing Terminal & Quick Color Theme Picker
+![Cinematic Dark Scene with Typing Terminal and Quick Color Theme Custom Hex Picker](docs/screenshots/studio-terminal-dark.png)
+
+### Export & Render Video — Custom Destination Folder & CPU-Optimized MP4
+![Export and Render Modal with Custom Destination Folder and Presets](docs/screenshots/export-render-modal.png)
 
 ### Template Library (Live Animated Preview + Sound)
 ![Template Library with Aurora Light and Cinematic Dark Mesh Templates](docs/screenshots/template-library.png)
@@ -79,8 +84,9 @@ On first launch, `RUN_STUDIO.bat` automatically:
 | :--- | :--- |
 | **1. Auto SaaS Tutorial** | Click **Auto SaaS Tutorial** → upload a raw screen recording → auto-transcribes (Bangla/English) to `.srt`, slices clips, adds browser mockups, zoom keyframes, callouts, voiceover, BGM & SFX. |
 | **2. Video Direction `.md`** | Click **Import .md (AI)** → click **Load Demo Format** or upload your filled `.md` → locates local assets or captures live `Capture URL:` websites and builds the entire multi-scene project. |
-| **3. Studio Visual Editor** | Drag/resize layers, set **Scene-by-Scene transitions**, switch **Aurora Light / Cinematic Dark** mesh backgrounds, customize **7-word Highlight Subtitles** (font, size, color, box opacity), and **Play Full Video** with synced audio before exporting. |
-| **4. AI Visual Improve** | Click **AI Visual Improve** inside Studio to restyle one scene or all scenes (`Ctrl+Z` undoable) using one-click presets or natural-language prompts (works offline via the Local Smart Style Engine or with Gemini/Groq/OpenAI keys). |
+| **3. Studio Visual Editor** | Drag/resize layers, apply **3D Angle Zoom / Focus Zoom / Morph** animations, set **Scene-by-Scene transitions**, use **Quick Color Theme + Custom Hex Picker** to restyle background + pills + subtitles in 1 click, and **Play Full Video** with synced audio before exporting. |
+| **4. AI Visual Improve** | Click **AI Visual Improve** inside Studio to restyle one scene or all scenes (`Ctrl+Z` undoable) using one-click presets or natural-language prompts (auto-falls back to the Local Smart Style Engine if your AI provider is busy). |
+| **5. Export & Render** | Choose resolution (`720p`/`1080p`), FPS (`24`/`30`/`60`), Quality Preset, and any **Export Destination Folder** (`Browse...` / `Default`), with a clean last-5 Render History log. |
 
 ---
 

@@ -286,12 +286,12 @@ export const RenderModal: React.FC<Props> = ({ project, activeScene, onClose }) 
         )}
 
         <div className="ed-sec">
-          <div className="ed-sec-title">Render History ({jobs.length})</div>
+          <div className="ed-sec-title">Render History ({Math.min(jobs.length, 5)})</div>
           {jobs.length === 0 ? (
             <div style={{ color: "#64748b", fontSize: 11 }}>No renders yet for this project.</div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              {jobs.map((j) => (
+              {jobs.slice(0, 5).map((j) => (
                 <div
                   key={j.id}
                   className={`ed-list-item ${selectedJob?.id === j.id ? "selected" : ""}`}

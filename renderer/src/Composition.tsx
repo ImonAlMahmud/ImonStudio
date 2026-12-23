@@ -7,6 +7,7 @@ import {
   applyEasing,
 } from "./animationEngine";
 import { MeshBackground } from "./MeshBackground";
+import { SaaSWidgetRenderer } from "./SaaSWidgetRenderer";
 
 export interface ScenePayload {
   id: string;
@@ -155,7 +156,7 @@ const LayerRenderer: React.FC<{ layer: EngineLayer; sceneTime: number; scaleFact
     top: state.y * scaleFactor,
     width: state.width * scaleFactor,
     height: state.height * scaleFactor,
-    transform: `translate(-50%, -50%) rotate(${state.rotation}deg) scale(${state.scaleX}, ${state.scaleY})`,
+    transform: `translate(-50%, -50%) perspective(${state.perspective}px) rotateX(${state.rotateX}deg) rotateY(${state.rotateY}deg) rotate(${state.rotation}deg) scale(${state.scaleX}, ${state.scaleY})`,
     opacity: state.opacity,
     filter: safeBlurPx > 0 ? `blur(${safeBlurPx}px)` : undefined,
     clipPath: state.clipPath || undefined,
@@ -268,18 +269,29 @@ const LayerRenderer: React.FC<{ layer: EngineLayer; sceneTime: number; scaleFact
               textAlign: "left",
             }}
           >
-            {termLines.map((line, li) => (
-              <div key={li} style={{ display: "flex", alignItems: "baseline", gap: Math.round(10 * scaleFactor), whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-                <span style={{ color: "#475569", fontSize: fontSize * 0.85 }}>$</span>
-                <span>{renderToks(line)}</span>
-              </div>
-            ))}
+            {termLines.map((line, li) => {
+              const lineStart = li * 0.55;
+              const lineP = Math.max(0, Math.min(1, (localTime - lineStart) / 0.45));
+              if (lineP <= 0.01) return null;
+              const chars = Math.max(1, Math.round(line.length * lineP));
+              const shownLine = line.slice(0, chars);
+              const isTyping = lineP < 1;
+              return (
+                <div key={li} style={{ display: "flex", alignItems: "baseline", gap: Math.round(10 * scaleFactor), whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                  <span style={{ color: "#475569", fontSize: fontSize * 0.85 }}>$</span>
+                  <span>
+                    {renderToks(shownLine)}
+                    {isTyping && <span style={{ color: "#38bdf8", marginLeft: 2 * scaleFactor }}>▌</span>}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       );
     }
 
-    if (useKineticWords && rawSize >= 72) {
+    if (useKineticWords && (rawSize >= 44 || st.kineticWords === true)) {
       const lines = displayed.split("\n");
       let wordIndex = 0;
       return (
@@ -412,6 +424,21 @@ const LayerRenderer: React.FC<{ layer: EngineLayer; sceneTime: number; scaleFact
             flex: 1,
             objectFit: (st.objectFit as any) || (layer.layer_type === "logo" ? "contain" : "cover"),
           }}
+        />
+      </div>
+    );
+  }
+
+  if (layer.layer_type === "saas_widget") {
+    const localTime = Math.max(0, sceneTime - layer.start_time);
+    return (
+      <div style={baseStyle}>
+        <SaaSWidgetRenderer
+          style={st}
+          localTime={localTime}
+          scaleFactor={scaleFactor}
+          width={state.width}
+          height={state.height}
         />
       </div>
     );

@@ -7,6 +7,7 @@ import {
   buildBackgroundCss,
   applyEasing,
 } from "../engine/animationEngine";
+import { SaaSWidgetRenderer } from "./SaaSWidgetRenderer";
 
 interface Props {
   scene: Scene | null;
@@ -76,7 +77,8 @@ const TerminalCard: React.FC<{
   fontSize: number;
   borderRadius: number;
   shadow?: string;
-}> = ({ text, scaleFactor, title, fontSize, borderRadius, shadow }) => {
+  localTime?: number;
+}> = ({ text, scaleFactor, title, fontSize, borderRadius, shadow, localTime = 99 }) => {
   const lines = text.split("\n");
   const renderTokens = (line: string) => {
     return line.split(/(\s+)/).map((tok, i) => {
@@ -119,12 +121,23 @@ const TerminalCard: React.FC<{
           textAlign: "left",
         }}
       >
-        {lines.map((line, li) => (
-          <div key={li} style={{ display: "flex", alignItems: "baseline", gap: Math.round(10 * scaleFactor), whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-            <span style={{ color: "#475569", userSelect: "none", fontSize: fontSize * 0.85 * scaleFactor }}>$</span>
-            <span>{renderTokens(line)}</span>
-          </div>
-        ))}
+        {lines.map((line, li) => {
+          const lineStart = li * 0.55;
+          const lineP = Math.max(0, Math.min(1, (localTime - lineStart) / 0.45));
+          if (lineP <= 0.01) return null;
+          const chars = Math.max(1, Math.round(line.length * lineP));
+          const shownLine = line.slice(0, chars);
+          const isTyping = lineP < 1;
+          return (
+            <div key={li} style={{ display: "flex", alignItems: "baseline", gap: Math.round(10 * scaleFactor), whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+              <span style={{ color: "#475569", userSelect: "none", fontSize: fontSize * 0.85 * scaleFactor }}>$</span>
+              <span>
+                {renderTokens(shownLine)}
+                {isTyping && <span style={{ color: "#38bdf8", marginLeft: 2 * scaleFactor }}>▌</span>}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -368,7 +381,7 @@ export const CanvasPreview: React.FC<Props> = ({
                 top: cs.y * scaleFactor,
                 width: cs.width * scaleFactor,
                 height: cs.height * scaleFactor,
-                transform: `translate(-50%, -50%) rotate(${cs.rotation}deg) scale(${cs.scaleX}, ${cs.scaleY})`,
+                transform: `translate(-50%, -50%) perspective(${cs.perspective}px) rotateX(${cs.rotateX}deg) rotateY(${cs.rotateY}deg) rotate(${cs.rotation}deg) scale(${cs.scaleX}, ${cs.scaleY})`,
                 opacity: cs.opacity,
                 filter: cs.blur > 0 ? `blur(${cs.blur * scaleFactor}px)` : undefined,
                 clipPath: cs.clipPath || undefined,
@@ -397,25 +410,48 @@ export const CanvasPreview: React.FC<Props> = ({
                       fontSize={Number(st.fontSize) || 24}
                       borderRadius={cs.borderRadius > 0 ? cs.borderRadius : 18}
                       shadow={st.shadow}
+                      localTime={Math.max(0, sceneTime - layer.start_time)}
                     />
                   );
                 } else {
+                  const rawSize = Number(st.fontSize) || 56;
+                  const animObj = parseJson<any>(layer.animation_json, {});
+                  const entPreset = animObj?.entrance?.preset;
+                  const useKineticWords =
+                    cs.revealChars === null &&
+                    st.kinetic !== false &&
+                    (rawSize >= 44 || st.kineticWords === true) &&
+                    !st.backgroundColor &&
+                    (entPreset === "slideUp" || entPreset === "fadeIn" || entPreset === "popIn") &&
+                    shown.length > 0 &&
+                    shown.length <= 120;
+                  const localTime = Math.max(0, sceneTime - layer.start_time - (animObj?.entrance?.delay ?? 0));
+                  let wordIdx = 0;
+
                   inner = (
                     <div
                       style={{
                         width: "100%",
                         height: "100%",
                         display: "flex",
-                        alignItems: "center",
-                        justifyContent:
-                          st.textAlign === "left"
+                        flexDirection: useKineticWords ? "column" : "row",
+                        alignItems: useKineticWords
+                          ? st.textAlign === "left"
                             ? "flex-start"
                             : st.textAlign === "right"
                             ? "flex-end"
-                            : "center",
+                            : "center"
+                          : "center",
+                        justifyContent: useKineticWords
+                          ? "center"
+                          : st.textAlign === "left"
+                          ? "flex-start"
+                          : st.textAlign === "right"
+                          ? "flex-end"
+                          : "center",
                         color: st.color || "#ffffff",
                         fontFamily: st.fontFamily || "'Inter', 'Segoe UI', sans-serif",
-                        fontSize: (Number(st.fontSize) || 56) * scaleFactor,
+                        fontSize: rawSize * scaleFactor,
                         fontWeight: st.fontWeight || 700,
                         lineHeight: st.lineHeight || 1.15,
                         letterSpacing: st.letterSpacing ? `${st.letterSpacing * scaleFactor}px` : undefined,
@@ -438,7 +474,42 @@ export const CanvasPreview: React.FC<Props> = ({
                         overflow: "hidden",
                       }}
                     >
-                      {shown || "Double-click inspector to edit"}
+                      {useKineticWords
+                        ? shown.split("\n").map((line, li) => (
+                            <div
+                              key={li}
+                              style={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                justifyContent:
+                                  st.textAlign === "left"
+                                    ? "flex-start"
+                                    : st.textAlign === "right"
+                                    ? "flex-end"
+                                    : "center",
+                                gap: `0 ${Math.round(rawSize * 0.25 * scaleFactor)}px`,
+                              }}
+                            >
+                              {line.split(" ").map((w, wi) => {
+                                const idx = wordIdx++;
+                                const wRaw = Math.max(0, Math.min(1, (localTime - idx * 0.055) / 0.36));
+                                const wt = applyEasing(wRaw, "easeOut");
+                                return (
+                                  <span
+                                    key={wi}
+                                    style={{
+                                      display: "inline-block",
+                                      opacity: wt,
+                                      transform: `translateY(${(1 - wt) * 18 * scaleFactor}px)`,
+                                    }}
+                                  >
+                                    {w}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          ))
+                        : shown || "Double-click inspector to edit"}
                     </div>
                   );
                 }
@@ -522,6 +593,17 @@ export const CanvasPreview: React.FC<Props> = ({
                   <div style={{ width: "100%", height: "100%", border: "2px dashed #475569", display: "grid", placeItems: "center", color: "#94a3b8", fontSize: 11 }}>
                     No Image
                   </div>
+                );
+              } else if (layer.layer_type === "saas_widget") {
+                const localTime = Math.max(0, sceneTime - layer.start_time);
+                inner = (
+                  <SaaSWidgetRenderer
+                    style={st}
+                    localTime={localTime}
+                    scaleFactor={scaleFactor}
+                    width={cs.width}
+                    height={cs.height}
+                  />
                 );
               } else if (layer.layer_type === "video" || layer.layer_type === "screen_recording") {
                 inner = layer.asset_id ? (
