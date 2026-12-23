@@ -639,7 +639,7 @@ export const ProductVideoComposition: React.FC<CompositionProps> = ({
   }
 
   const sceneTime = Math.max(0, currentTime - activeScene.start_offset);
-  const trDur = Math.max(0.05, activeScene.transition_duration || 0.5);
+  const trDur = Math.max(0.6, activeScene.transition_duration || 0.65);
   const rawProgress = Math.min(1, sceneTime / trDur);
   const enterProgress = applyEasing(rawProgress, "easeInOut");
   const isTransitioning =
@@ -655,7 +655,7 @@ export const ProductVideoComposition: React.FC<CompositionProps> = ({
       case "crossfade":
         showPrev = Boolean(prevScene);
         inStyle = { opacity: enterProgress };
-        outStyle = { opacity: 1 };
+        outStyle = { opacity: 1 - enterProgress };
         break;
       case "dipToBlack":
         showPrev = Boolean(prevScene) && rawProgress < 0.5;
@@ -664,8 +664,14 @@ export const ProductVideoComposition: React.FC<CompositionProps> = ({
         break;
       case "slide":
         showPrev = Boolean(prevScene);
-        inStyle = { transform: `translateX(${(1 - enterProgress) * 100}%)` };
-        outStyle = { opacity: 1 - enterProgress * 0.25 };
+        inStyle = {
+          transform: `translateX(${(1 - enterProgress) * 100}%)`,
+          boxShadow: `-24px 0 60px rgba(0,0,0,0.28)`,
+        };
+        outStyle = {
+          transform: `translateX(${-enterProgress * 28}%)`,
+          opacity: 1 - enterProgress * 0.45,
+        };
         break;
       case "push":
         showPrev = Boolean(prevScene);
@@ -675,6 +681,10 @@ export const ProductVideoComposition: React.FC<CompositionProps> = ({
       case "wipe":
         showPrev = Boolean(prevScene);
         inStyle = { clipPath: `inset(0 ${(1 - enterProgress) * 100}% 0 0)` };
+        outStyle = {
+          opacity: 1 - enterProgress * 0.65,
+          transform: `scale(${1 - 0.03 * enterProgress})`,
+        };
         break;
       case "zoom":
         showPrev = Boolean(prevScene);
@@ -688,11 +698,10 @@ export const ProductVideoComposition: React.FC<CompositionProps> = ({
         };
         break;
       case "blur":
-        // CPU-friendly smooth crossfade + gentle scale instead of heavy full-screen blur
         showPrev = Boolean(prevScene);
         inStyle = {
           opacity: enterProgress,
-          transform: `scale(${1.03 - 0.03 * enterProgress})`,
+          transform: `scale(${1.04 - 0.04 * enterProgress})`,
         };
         outStyle = { opacity: 1 - enterProgress };
         break;
