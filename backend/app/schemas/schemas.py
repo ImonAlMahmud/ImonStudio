@@ -398,6 +398,7 @@ class RenderRequest(BaseModel):
     fps: int | None = None
     engine: str = "remotion"  # remotion | hyperframes | auto
     quality_preset: str = "balanced"  # draft | balanced | studio
+    output_dir: str | None = None
 
 
 class RenderJobOut(BaseModel):

@@ -14,6 +14,9 @@ export const RenderModal: React.FC<Props> = ({ project, activeScene, onClose }) 
   const [qualityPreset, setQualityPreset] = useState<"draft" | "balanced" | "studio">("balanced");
   const [resolution, setResolution] = useState(project.resolution || "1080p");
   const [fps, setFps] = useState(project.fps || 30);
+  const [outputDir, setOutputDir] = useState("");
+  const [defaultDir, setDefaultDir] = useState("");
+  const [pickingDir, setPickingDir] = useState(false);
   const [jobs, setJobs] = useState<RenderJob[]>([]);
   const [diag, setDiag] = useState<Diagnostics | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +40,13 @@ export const RenderModal: React.FC<Props> = ({ project, activeScene, onClose }) 
 
   useEffect(() => {
     loadJobs();
-    api.diagnostics().then(setDiag).catch(() => {});
+    api.diagnostics().then((d) => {
+      setDiag(d);
+      setDefaultDir(d.renders_dir || "");
+    }).catch(() => {});
+    api.settings().then((s) => {
+      setOutputDir(s.values.output_dir || "");
+    }).catch(() => {});
     const timer = setInterval(loadJobs, 2000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,6 +77,7 @@ export const RenderModal: React.FC<Props> = ({ project, activeScene, onClose }) 
         fps,
         engine,
         quality_preset: qualityPreset,
+        output_dir: outputDir.trim(),
       });
       setSelectedJob(job);
       await loadJobs();
@@ -88,6 +98,18 @@ export const RenderModal: React.FC<Props> = ({ project, activeScene, onClose }) 
       await api.openRenderFolder(id);
     } catch (e: any) {
       setError(e.message);
+    }
+  };
+
+  const browseFolder = async () => {
+    setPickingDir(true);
+    try {
+      const r = await api.pickFolder();
+      if (r.path) setOutputDir(r.path);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setPickingDir(false);
     }
   };
 
@@ -183,6 +205,26 @@ export const RenderModal: React.FC<Props> = ({ project, activeScene, onClose }) 
             <button className="ed-btn primary" disabled={busy} onClick={start} style={{ height: 29 }}>
               <Film size={13} /> {busy ? "Starting..." : "Render MP4"}
             </button>
+          </div>
+          <div className="ed-field" style={{ marginTop: 10 }}>
+            <label>Export Destination Folder</label>
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <input
+                className="ed-input"
+                style={{ flex: 1, fontFamily: "Consolas, monospace", fontSize: 11 }}
+                placeholder={defaultDir || "Default: storage/renders"}
+                value={outputDir}
+                onChange={(e) => setOutputDir(e.target.value)}
+              />
+              <button type="button" className="ed-btn xs" disabled={pickingDir} onClick={browseFolder}>
+                <FolderOpen size={12} /> {pickingDir ? "Opening…" : "Browse…"}
+              </button>
+              {outputDir && (
+                <button type="button" className="ed-btn xs" onClick={() => setOutputDir("")} title="Reset to default storage/renders">
+                  Default
+                </button>
+              )}
+            </div>
           </div>
         </div>
 

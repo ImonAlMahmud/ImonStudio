@@ -443,8 +443,10 @@ export const api = {
       fps?: number;
       engine?: string;
       quality_preset?: string;
+      output_dir?: string;
     }
   ) => req<RenderJob>(`/projects/${projectId}/render`, jsonInit("POST", data)),
+  pickFolder: () => req<{ path: string }>("/system/pick-folder", { method: "POST" }),
   projectRenders: (projectId: string) => req<RenderJob[]>(`/projects/${projectId}/renders`),
   allRenders: () => req<RenderJob[]>("/renders"),
   getRender: (jobId: string) => req<RenderJob>(`/renders/${jobId}`),

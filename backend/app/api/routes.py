@@ -1325,11 +1325,38 @@ def delete_cloned_voice(voice_id: str, db: Session = Depends(get_db)):
 
 
 # ── Render Queue ────────────────────────────────────────────────────────────
+@router.post("/system/pick-folder")
+def pick_destination_folder():
+    """Open native Windows folder picker dialog and return selected path."""
+    import subprocess
+    ps = (
+        "Add-Type -AssemblyName System.Windows.Forms; "
+        "$f = New-Object System.Windows.Forms.FolderBrowserDialog; "
+        "$f.Description = 'Select Export Destination Folder'; "
+        "$f.ShowNewFolderButton = $true; "
+        "if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }"
+    )
+    try:
+        proc = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True, timeout=120)
+        path = (proc.stdout or "").strip()
+        return {"path": path}
+    except Exception as e:
+        raise HTTPException(500, f"Folder picker failed: {e}")
+
+
 @router.post("/projects/{project_id}/render", response_model=RenderJobOut, status_code=202)
 def start_render(project_id: str, payload: RenderRequest, db: Session = Depends(get_db)):
     p = db.get(Project, project_id)
     if not p:
         raise HTTPException(404, "Project not found")
+    if payload.output_dir is not None:
+        cleaned = payload.output_dir.strip()
+        row = db.get(AppSetting, "output_dir")
+        if row:
+            row.value_json = json.dumps(cleaned)
+        else:
+            db.add(AppSetting(key="output_dir", value_json=json.dumps(cleaned)))
+        db.commit()
     return enqueue_render_job(db, p, payload.render_type, payload.scene_id, payload.resolution, payload.fps, payload.engine, payload.quality_preset)
 
 
