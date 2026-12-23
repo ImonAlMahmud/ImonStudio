@@ -8,6 +8,20 @@ import { renderMedia, selectComposition } from "@remotion/renderer";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+function findSystemBrowser() {
+  const candidates = [
+    process.env.PVS_BROWSER_PATH,
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return undefined;
+}
+
 function getArg(flag, fallback = null) {
   const idx = process.argv.indexOf(flag);
   if (idx !== -1 && idx + 1 < process.argv.length) {
@@ -113,12 +127,17 @@ async function main() {
   const presetOpts = getPresetOptions(preset);
 
   const bundleLocation = await getOrCreateBundle(entryPoint);
+  const browserExecutable = findSystemBrowser();
+  if (browserExecutable) {
+    console.log(`Using system browser: ${browserExecutable}`);
+  }
 
   console.log("Selecting composition...");
   const composition = await selectComposition({
     serveUrl: bundleLocation,
     id: "ProductVideo",
     inputProps,
+    ...(browserExecutable ? { browserExecutable } : {}),
     chromiumOptions: {
       gl: "angle",
       disableWebSecurity: true,
@@ -143,6 +162,7 @@ async function main() {
     pixelFormat: "yuv420p",
     hardwareAcceleration: "if-possible",
     offthreadVideoThreads: concurrency <= 2 ? 1 : 2,
+    ...(browserExecutable ? { browserExecutable } : {}),
     chromiumOptions: {
       gl: "angle",
       disableWebSecurity: true,
