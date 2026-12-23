@@ -1,0 +1,62 @@
+[
+  {
+    "id": "airy_corporate",
+    "label": "Airy Corporate",
+    "bpm": 100,
+    "look": "light",
+    "tags": [
+      "promo",
+      "saas",
+      "bright"
+    ],
+    "file": "airy_corporate.wav"
+  },
+  {
+    "id": "cinematic_pulse",
+    "label": "Cinematic Pulse",
+    "bpm": 92,
+    "look": "dark",
+    "tags": [
+      "launch",
+      "dark",
+      "tension"
+    ],
+    "file": "cinematic_pulse.wav"
+  },
+  {
+    "id": "upbeat_tech",
+    "label": "Upbeat Tech",
+    "bpm": 120,
+    "look": "light",
+    "tags": [
+      "tech",
+      "energetic",
+      "promo"
+    ],
+    "file": "upbeat_tech.wav"
+  },
+  {
+    "id": "calm_tutorial",
+    "label": "Calm Tutorial",
+    "bpm": 76,
+    "look": "light",
+    "tags": [
+      "tutorial",
+      "calm",
+      "bed"
+    ],
+    "file": "calm_tutorial.wav"
+  },
+  {
+    "id": "emotional",
+    "label": "Emotional",
+    "bpm": 70,
+    "look": "dark",
+    "tags": [
+      "story",
+      "emotional",
+      "explainer"
+    ],
+    "file": "emotional.wav"
+  }
+]

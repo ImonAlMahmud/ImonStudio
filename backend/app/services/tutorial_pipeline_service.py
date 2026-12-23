@@ -1,0 +1,502 @@
+"""SaaS Video Tutorial Auto-Builder Pipeline.
+
+Upload raw screen recording (.mp4/.webm/.mov) ->
+1) Extract audio & Transcribe (Bangla / English) with faster-whisper (CPU int8) -> save .srt
+   (or use uploaded .srt, or auto-segment silent recordings via FFmpeg)
+2) Slice video into clean per-step clips via FFmpeg
+3) Optional tiny-token AI Director pass to polish step titles, callouts & narration
+4) Assemble full Studio project:
+   - Aurora Light / Cinematic Dark mesh background
+   - Browser-framed screen recording clips + SaaS Zoom-In / Zoom-Out Keyframes
+   - Animated Step Badge (Unicode Bangla or English), Title, Highlight Box & Arrow Annotation
+   - Studio Voiceover (Edge TTS / Chatterbox) OR Original Audio
+   - 7-Word Highlight Subtitles (Unicode Bangla / English)
+   - Auto-Ducking Calm Tutorial BGM + Auto-SFX Mix
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import subprocess
+import uuid
+import wave
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from sqlalchemy.orm import Session
+
+from app.core.config import ASSETS_DIR, PROJECTS_DIR, STORAGE_DIR
+from app.models import Asset, AudioTrack, Keyframe, Layer, Project, Scene, SubtitleTrack
+from app.services import ai_director_service
+from app.services.audio_synth import bgm as bgm_synth
+from app.services.audio_synth.dsp import SR, normalize, write_wav
+from app.services.local_tts_service import generate_local_speech
+from app.services.media_service import find_ffmpeg, probe_media
+from app.services.secrets_service import get_ai_api_key
+from app.services.subtitle_service import parse_srt_or_vtt
+
+_WHISPER_CACHE: dict[str, Any] = {}
+
+BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+
+
+def _fmt_srt_ts(sec: float) -> str:
+    ms = int(round(max(0.0, sec) * 1000))
+    h, rem = divmod(ms, 3600000)
+    m, rem = divmod(rem, 60000)
+    s, ms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def build_srt_text(cues: list[dict[str, Any]]) -> str:
+    blocks = []
+    for i, c in enumerate(cues, start=1):
+        blocks.append(f"{i}\n{_fmt_srt_ts(c['start'])} --> {_fmt_srt_ts(c['end'])}\n{c['text'].strip()}\n")
+    return "\n".join(blocks)
+
+
+def transcribe_video_to_cues(
+    video_path: Path,
+    language: str = "auto",
+    model_size: str = "base",
+) -> tuple[list[dict[str, Any]], str]:
+    """Extract 16kHz mono WAV and transcribe with faster-whisper (CPU int8). Returns (cues, detected_lang)."""
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise RuntimeError("FFmpeg not found.")
+
+    wav_path = video_path.with_suffix(".16k.wav")
+    proc = subprocess.run(
+        [ffmpeg, "-y", "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000", "-f", "wav", str(wav_path)],
+        capture_output=True, text=True, timeout=120,
+    )
+    has_audio = proc.returncode == 0 and wav_path.is_file() and wav_path.stat().st_size > 2000
+
+    if not has_audio or importlib.util.find_spec("faster_whisper") is None:
+        if wav_path.is_file():
+            wav_path.unlink(missing_ok=True)
+        return [], (language if language in ("en", "bn") else "en")
+
+    try:
+        model = _WHISPER_CACHE.get(model_size)
+        if model is None:
+            from faster_whisper import WhisperModel
+            cache_dir = STORAGE_DIR / "whisper_cache"
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            model = WhisperModel(model_size, device="cpu", compute_type="int8", download_root=str(cache_dir))
+            _WHISPER_CACHE[model_size] = model
+
+        lang_arg = None if language in ("", "auto") else language
+        segments, info = model.transcribe(str(wav_path), language=lang_arg, vad_filter=True)
+        cues = []
+        for seg in segments:
+            txt = (seg.text or "").strip()
+            if txt:
+                cues.append({"start": round(float(seg.start), 2), "end": round(float(seg.end), 2), "text": txt})
+        detected = getattr(info, "language", None) or (language if language != "auto" else "en")
+        return cues, detected
+    finally:
+        if wav_path.is_file():
+            wav_path.unlink(missing_ok=True)
+
+
+def _group_cues_into_steps(
+    cues: list[dict[str, Any]],
+    total_dur: float,
+    lang: str,
+    target_step_sec: float = 8.0,
+) -> list[dict[str, Any]]:
+    """Group transcript cues into clean 6-12s tutorial steps (or equal segments if silent)."""
+    if not cues:
+        n_steps = max(2, min(8, int(round(total_dur / max(4.0, target_step_sec)))))
+        seg_len = total_dur / n_steps
+        steps = []
+        for i in range(n_steps):
+            st = round(i * seg_len, 2)
+            et = round(min(total_dur, (i + 1) * seg_len), 2)
+            title = f"ধাপ {str(i+1).translate(BN_DIGITS)}: ফিচার ডেমো" if lang == "bn" else f"Step {i+1}: Walkthrough"
+            narr = (
+                f"এই ধাপে আমরা সিস্টেমের {str(i+1).translate(BN_DIGITS)} নম্বর অংশটি দেখব।"
+                if lang == "bn"
+                else f"In step {i+1}, let us walk through this key part of the workflow."
+            )
+            steps.append({"start": st, "end": et, "title": title, "narration": narr, "callout": title})
+        return steps
+
+    steps: list[dict[str, Any]] = []
+    bucket: list[dict[str, Any]] = []
+    b_start = cues[0]["start"]
+
+    for c in cues:
+        bucket.append(c)
+        span = c["end"] - b_start
+        if span >= target_step_sec:
+            text = " ".join(x["text"] for x in bucket)
+            steps.append({"start": b_start, "end": c["end"], "narration": text})
+            bucket = []
+            b_start = c["end"]
+    if bucket:
+        text = " ".join(x["text"] for x in bucket)
+        if steps and (bucket[-1]["end"] - b_start) < 2.5:
+            steps[-1]["end"] = bucket[-1]["end"]
+            steps[-1]["narration"] += " " + text
+        else:
+            steps.append({"start": b_start, "end": bucket[-1]["end"], "narration": text})
+
+    for i, stp in enumerate(steps):
+        words = stp["narration"].split()
+        short_title = " ".join(words[:5]).rstrip(".,!?।")
+        if not short_title:
+            short_title = f"ধাপ {str(i+1).translate(BN_DIGITS)}" if lang == "bn" else f"Step {i+1}"
+        stp["title"] = short_title
+        stp["callout"] = " ".join(words[:4]).rstrip(".,!?।") or short_title
+    return steps
+
+
+def _slice_video_clip(src: Path, dest: Path, start: float, duration: float) -> bool:
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        return False
+    cmd = [
+        ffmpeg, "-y",
+        "-ss", f"{max(0.0, start):.2f}",
+        "-i", str(src),
+        "-t", f"{max(0.8, duration):.2f}",
+        "-an",
+        "-c:v", "libx264",
+        "-preset", "veryfast",
+        "-crf", "22",
+        "-pix_fmt", "yuv420p",
+        "-movflags", "+faststart",
+        str(dest),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    return proc.returncode == 0 and dest.is_file() and dest.stat().st_size > 0
+
+
+async def _polish_steps_with_ai_if_configured(
+    steps: list[dict[str, Any]],
+    product_name: str,
+    lang: str,
+    provider: str,
+    model: str,
+    cf_acc: str,
+    oc_url: str,
+) -> list[dict[str, Any]]:
+    """Tiny-token AI Director pass to make step titles & callouts crisp (optional)."""
+    api_key = get_ai_api_key(provider)
+    if not api_key or not steps:
+        return steps
+    lang_label = "Unicode Bangla (বাংলা)" if lang == "bn" else "concise English"
+    compact = [{"i": i, "text": s["narration"][:180]} for i, s in enumerate(steps)]
+    try:
+        raw = await ai_director_service._call_provider(
+            provider=provider,
+            model=model,
+            system_prompt=(
+                f"You are a SaaS Tutorial Director. For each step, write a short punchy title (max 5 words) "
+                f"and annotation callout (max 4 words) in {lang_label}. "
+                'Return ONLY JSON array: [{"i":0,"title":"...","callout":"..."}]'
+            ),
+            user_prompt=f"Product: {product_name}\nSteps:\n{json.dumps(compact, ensure_ascii=False)}",
+            api_key=api_key,
+            cloudflare_account_id=cf_acc,
+            opencode_base_url=oc_url,
+        )
+        m = re.search(r"\[[\s\S]*\]", raw)
+        if m:
+            arr = json.loads(m.group(0))
+            for item in arr:
+                idx = int(item.get("i", -1))
+                if 0 <= idx < len(steps):
+                    if item.get("title"):
+                        steps[idx]["title"] = str(item["title"])[:60]
+                    if item.get("callout"):
+                        steps[idx]["callout"] = str(item["callout"])[:48]
+    except Exception:
+        pass
+    return steps
+
+
+async def build_saas_tutorial_project(
+    db: Session,
+    video_path: Path,
+    original_filename: str,
+    project_name: str = "",
+    language: str = "auto",
+    look: str = "light",
+    accent: str = "teal",
+    voice_mode: str = "generate",  # "generate" | "original"
+    voice_id: str = "",
+    srt_text: str | None = None,
+    add_annotations: bool = True,
+    add_zoom: bool = True,
+    add_bgm_sfx: bool = True,
+    ai_provider: str = "gemini",
+    ai_model: str = "gemini-2.0-flash",
+    cf_acc: str = "",
+    oc_url: str = "",
+) -> dict[str, Any]:
+    info = probe_media(video_path)
+    total_vid_dur = max(3.0, float(info.get("duration_seconds") or 12.0))
+
+    # 1. Transcribe or parse supplied SRT
+    if srt_text and srt_text.strip():
+        parsed_subs = parse_srt_or_vtt(srt_text)
+        cues = [{"start": s["start_time"], "end": s["end_time"], "text": s["text"]} for s in parsed_subs]
+        detected_lang = "bn" if any("\u0980" <= ch <= "\u09ff" for ch in srt_text) else (language if language != "auto" else "en")
+    else:
+        cues, detected_lang = transcribe_video_to_cues(video_path, language=language)
+
+    lang = "bn" if (language == "bn" or (language == "auto" and detected_lang == "bn")) else "en"
+    srt_output = build_srt_text(cues) if cues else ""
+
+    steps = _group_cues_into_steps(cues, total_vid_dur, lang)
+    title_base = project_name.strip() or Path(original_filename).stem.replace("_", " ").replace("-", " ").title()
+    steps = await _polish_steps_with_ai_if_configured(steps, title_base, lang, ai_provider, ai_model, cf_acc, oc_url)
+
+    p = Project(
+        name=f"{title_base} · Tutorial"[:160],
+        product_name=title_base[:160],
+        category="education",
+        description=f"Auto-generated SaaS Tutorial from {original_filename} ({len(steps)} steps, {lang.upper()})",
+        language=lang,
+        aspect_ratio="16:9",
+        resolution="1080p",
+        fps=30,
+        status="draft",
+    )
+    db.add(p)
+    db.flush()
+
+    proj_dir = PROJECTS_DIR / p.id
+    assets_dir = proj_dir / "assets"
+    for d in (proj_dir, assets_dir, proj_dir / "thumbnails"):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # Save generated SRT file in project folder
+    srt_file = proj_dir / "transcript.srt"
+    if srt_output:
+        srt_file.write_text(srt_output, encoding="utf-8")
+
+    dark = look == "dark"
+    txt_col = "#f8fafc" if dark else "#0b1020"
+    acc_map = {"indigo": "#4f46e5", "sky": "#0284c7", "pink": "#db2777", "teal": "#0d9488", "orange": "#ea580c"}
+    acc_hex = acc_map.get(accent, "#0d9488")
+    shadow = (
+        "0 24px 60px rgba(0,0,0,0.55), 0 0 70px rgba(45,212,191,0.2)"
+        if dark
+        else "0 2px 4px rgba(15,23,42,0.05), 0 18px 40px rgba(13,148,136,0.14)"
+    )
+    font_fam = "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" if lang == "bn" else "'Plus Jakarta Sans', 'Inter', sans-serif"
+    eff_voice = voice_id.strip() or ("bn-BD-PradeepNeural" if lang == "bn" else "en-IN-PrabhatNeural")
+
+    sub_style = json.dumps({
+        "fontFamily": font_fam, "fontSize": 36, "fontWeight": 700,
+        "color": "#f8fafc", "backgroundColor": "rgba(9, 13, 22, 0.88)",
+        "highlightColor": acc_hex, "borderRadius": 14, "bottom": 48,
+        "outlineWidth": 0, "textShadow": "0 2px 6px rgba(0,0,0,0.45)",
+    })
+
+    # Annotation target positions rotated per step so tutorial feels alive
+    ANNOT_POS = [(1180, 480), (760, 560), (1120, 620), (820, 440)]
+    created_scenes: list[Scene] = []
+    offset = 0.0
+
+    for idx, stp in enumerate(steps):
+        clip_dur = max(2.5, float(stp["end"] - stp["start"]))
+        clip_path = assets_dir / f"clip_step_{idx+1}_{uuid.uuid4().hex[:6]}.mp4"
+        sliced = _slice_video_clip(video_path, clip_path, stp["start"], clip_dur)
+
+        clip_asset: Asset | None = None
+        if sliced:
+            cinfo = probe_media(clip_path)
+            clip_asset = Asset(
+                project_id=p.id, filename=clip_path.name, original_filename=f"Step_{idx+1}_Clip.mp4",
+                display_name=f"Step {idx+1} Screen Clip", media_type="video", mime_type="video/mp4",
+                relative_path=clip_path.relative_to(PROJECTS_DIR.parent).as_posix(),
+                size_bytes=clip_path.stat().st_size,
+                width=cinfo.get("width"), height=cinfo.get("height"),
+                duration_seconds=cinfo.get("duration_seconds") or clip_dur,
+            )
+            db.add(clip_asset)
+            db.flush()
+
+        # Generate Studio Voiceover if requested
+        vo_asset: Asset | None = None
+        vo_dur = clip_dur
+        if voice_mode == "generate" and stp["narration"].strip():
+            try:
+                out_vo = await generate_local_speech(
+                    engine="edge_tts", text=stp["narration"],
+                    output_base=assets_dir / f"vo_step_{idx+1}_{uuid.uuid4().hex[:6]}",
+                    voice=eff_voice, rate="+2%",
+                )
+                vo_dur = probe_media(out_vo).get("duration_seconds") or clip_dur
+                vo_asset = Asset(
+                    project_id=p.id, filename=out_vo.name, original_filename=f"Step_{idx+1}_Voice.mp3",
+                    display_name=f"Step {idx+1} Voiceover", media_type="audio", mime_type="audio/mpeg",
+                    relative_path=out_vo.relative_to(PROJECTS_DIR.parent).as_posix(),
+                    size_bytes=out_vo.stat().st_size, duration_seconds=vo_dur,
+                )
+                db.add(vo_asset)
+                db.flush()
+            except Exception:
+                vo_asset = None
+
+        scene_dur = round(max(clip_dur, vo_dur + 0.4), 2)
+        step_label = f"ধাপ {str(idx+1).zfill(2).translate(BN_DIGITS)}" if lang == "bn" else f"STEP {str(idx+1).zfill(2)}"
+
+        sc = Scene(
+            project_id=p.id, position=idx,
+            name=f"{step_label}: {stp['title']}"[:160],
+            scene_type="demo",
+            narration=stp["narration"],
+            on_screen_text=stp["title"],
+            duration_seconds=scene_dur,
+            transition="fade" if idx == 0 else ("slide" if idx % 2 == 1 else "zoom"),
+            transition_duration=0.5,
+            background_json=json.dumps({"type": "mesh", "look": look, "accent": accent}),
+        )
+        db.add(sc)
+        db.flush()
+
+        # Step Badge + Unicode Title
+        db.add(Layer(
+            scene_id=sc.id, name="Step Badge", layer_type="text", content=step_label,
+            x=260, y=92, width=210, height=50, start_time=0.05, end_time=scene_dur, z_index=6,
+            style_json=json.dumps({"fontFamily": font_fam, "fontSize": 22, "fontWeight": 800, "color": "#ffffff", "backgroundColor": acc_hex, "borderRadius": 25, "padding": 10}),
+            animation_json=json.dumps({"entrance": {"preset": "popIn", "duration": 0.5, "delay": 0.05}}),
+        ))
+        db.add(Layer(
+            scene_id=sc.id, name="Step Title", layer_type="text", content=stp["title"],
+            x=1040, y=92, width=1240, height=74, start_time=0.1, end_time=scene_dur, z_index=5,
+            style_json=json.dumps({"fontFamily": font_fam, "fontSize": 50, "fontWeight": 800, "color": txt_col, "textAlign": "left", "letterSpacing": -1.5}),
+            animation_json=json.dumps({"entrance": {"preset": "slideUp", "duration": 0.55, "delay": 0.1}}),
+        ))
+
+        # Browser-Framed Screen Recording Clip + SaaS Zoom Keyframes
+        if clip_asset:
+            v_lyr = Layer(
+                scene_id=sc.id, asset_id=clip_asset.id, name=f"Screen Clip {idx+1}", layer_type="screen_recording",
+                x=960, y=545, width=1360, height=740, start_time=0.0, end_time=scene_dur, z_index=2,
+                style_json=json.dumps({"deviceFrame": "browser", "frameTitle": f"{title_base} — {step_label}", "borderRadius": 18, "shadow": shadow}),
+                animation_json=json.dumps({"entrance": {"preset": "zoomIn", "duration": 0.55, "delay": 0.0}}),
+            )
+            db.add(v_lyr)
+            db.flush()
+            if add_zoom:
+                t1, t2 = 1.0, 2.2
+                t3, t4 = max(3.0, scene_dur - 1.4), max(3.8, scene_dur - 0.4)
+                for prop, pts in [
+                    ("scale_x", [(0.0, 1.0), (t1, 1.0), (t2, 1.15), (t3, 1.15), (t4, 1.0)]),
+                    ("scale_y", [(0.0, 1.0), (t1, 1.0), (t2, 1.15), (t3, 1.15), (t4, 1.0)]),
+                ]:
+                    for ts, val in pts:
+                        db.add(Keyframe(layer_id=v_lyr.id, property=prop, timestamp=round(ts, 2), value=float(val), easing="easeInOut"))
+
+        # Animated Annotation (Highlight Box + Callout Pill)
+        if add_annotations:
+            ax, ay = ANNOT_POS[idx % len(ANNOT_POS)]
+            db.add(Layer(
+                scene_id=sc.id, name="Highlight Area", layer_type="highlight_box", content="",
+                x=ax, y=ay, width=380, height=140, start_time=0.8, end_time=max(1.5, scene_dur - 0.5), z_index=7,
+                style_json=json.dumps({"borderColor": acc_hex, "borderWidth": 4, "borderRadius": 16, "fill": acc_hex, "fillOpacity": 0.08, "glow": True}),
+                animation_json=json.dumps({"entrance": {"preset": "drawOn", "duration": 0.65, "delay": 0.0}, "emphasis": {"preset": "pulse", "intensity": 0.4}}),
+            ))
+            db.add(Layer(
+                scene_id=sc.id, name="Callout Pill", layer_type="text", content=stp["callout"],
+                x=ax, y=max(210, ay - 115), width=390, height=54, start_time=1.0, end_time=max(1.6, scene_dur - 0.5), z_index=8,
+                style_json=json.dumps({"fontFamily": font_fam, "fontSize": 22, "fontWeight": 700, "color": "#ffffff", "backgroundColor": acc_hex, "borderRadius": 14, "padding": 10, "shadow": f"0 12px 28px {acc_hex}55"}),
+                animation_json=json.dumps({"entrance": {"preset": "popIn", "duration": 0.45, "delay": 0.0}}),
+            ))
+
+        if vo_asset:
+            db.add(AudioTrack(
+                project_id=p.id, scene_id=sc.id, asset_id=vo_asset.id,
+                name=f"Voice {step_label}", track_type="voiceover",
+                start_time=round(offset + 0.15, 2), duration=round(vo_dur, 2),
+                volume=1.0, fade_in=0.05, fade_out=0.08, ducking_enabled=False,
+            ))
+
+        db.add(SubtitleTrack(
+            project_id=p.id, scene_id=sc.id, text=stp["narration"],
+            start_time=round(offset + 0.15, 2), end_time=round(offset + scene_dur - 0.15, 2),
+            style_json=sub_style, position_order=idx,
+        ))
+        created_scenes.append(sc)
+        offset += scene_dur
+
+    total_dur = max(4.0, offset)
+
+    # Auto-Ducking Calm Tutorial BGM + Auto-SFX Mix
+    if add_bgm_sfx:
+        try:
+            bgm_wav = assets_dir / f"tutorial_bgm_{uuid.uuid4().hex[:6]}.wav"
+            bgm_dur = write_wav(bgm_wav, bgm_synth.generate_bgm("calm_tutorial", duration=total_dur, seed=5))
+            ba = Asset(
+                project_id=p.id, filename=bgm_wav.name, original_filename="Calm_Tutorial_BGM.wav",
+                display_name="BGM · Calm Tutorial", media_type="audio", mime_type="audio/wav",
+                relative_path=bgm_wav.relative_to(PROJECTS_DIR.parent).as_posix(),
+                size_bytes=bgm_wav.stat().st_size, duration_seconds=bgm_dur,
+            )
+            db.add(ba)
+            db.flush()
+            db.add(AudioTrack(
+                project_id=p.id, asset_id=ba.id, name="BGM · Calm Tutorial (Auto-Duck)",
+                track_type="music", start_time=0.0, duration=round(bgm_dur, 2),
+                volume=0.4, fade_in=0.8, fade_out=1.8, ducking_enabled=True, ducking_level=0.25,
+            ))
+        except Exception:
+            pass
+
+        try:
+            sfx_buf = np.zeros((int(round((total_dur + 1.0) * SR)), 2))
+
+            def add_s(rel_wav: str, at_sec: float, gain: float = 0.5):
+                fp = ASSETS_DIR / "sfx" / rel_wav
+                if not fp.is_file():
+                    return
+                with wave.open(str(fp), "rb") as w:
+                    raw = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32) / 32768.0
+                    sig = raw.reshape(-1, 2) if w.getnchannels() == 2 else np.stack([raw, raw], axis=1)
+                i = max(0, int(round(at_sec * SR)))
+                j = min(len(sfx_buf), i + len(sig))
+                if j > i:
+                    sfx_buf[i:j] += sig[: j - i] * gain
+
+            cur_off = 0.0
+            lk = "dark" if dark else "light"
+            for idx, sc in enumerate(created_scenes):
+                if idx == 0:
+                    add_s(f"{lk}/transition/light_sweep_v1.wav", 0.05, 0.5)
+                else:
+                    add_s(f"{lk}/transition/push_slide_v{(idx % 2) + 1}.wav", max(0.0, cur_off - 0.12), 0.55)
+                add_s(f"{lk}/ui/pop_v{(idx % 3) + 1}.wav", cur_off + 0.1, 0.42)
+                if add_annotations:
+                    add_s(f"{lk}/emphasis/shimmer_v1.wav", cur_off + 0.85, 0.42)
+                cur_off += sc.duration_seconds
+
+            sfx_wav = assets_dir / f"tutorial_sfx_{uuid.uuid4().hex[:6]}.wav"
+            sfx_dur = write_wav(sfx_wav, normalize(sfx_buf[: int(round(total_dur * SR))], -6.0))
+            sa = Asset(
+                project_id=p.id, filename=sfx_wav.name, original_filename="Tutorial_Auto_SFX.wav",
+                display_name="Tutorial Auto SFX", media_type="audio", mime_type="audio/wav",
+                relative_path=sfx_wav.relative_to(PROJECTS_DIR.parent).as_posix(),
+                size_bytes=sfx_wav.stat().st_size, duration_seconds=sfx_dur,
+            )
+            db.add(sa)
+            db.flush()
+            db.add(AudioTrack(
+                project_id=p.id, asset_id=sa.id, name="Auto SFX (Steps & Annotations)",
+                track_type="sfx", start_time=0.0, duration=round(sfx_dur, 2),
+                volume=0.65, fade_in=0.0, fade_out=0.2, ducking_enabled=True, ducking_level=0.5,
+            ))
+        except Exception:
+            pass
+
+    db.commit()
+    db.refresh(p)
+    return {"project": p, "steps_count": len(created_scenes), "language": lang, "srt_generated": bool(srt_output)}

@@ -1,0 +1,2075 @@
+{
+  "version": 1,
+  "sample_rate": 48000,
+  "license": "Generated procedurally in-house; CC0 / free for any use.",
+  "sounds": [
+    {
+      "id": "light.whoosh_soft.v1",
+      "sfx": "whoosh_soft",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "slide",
+        "fade"
+      ],
+      "file": "light/transition/whoosh_soft_v1.wav",
+      "duration": 0.731
+    },
+    {
+      "id": "light.whoosh_soft.v2",
+      "sfx": "whoosh_soft",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "slide",
+        "fade"
+      ],
+      "file": "light/transition/whoosh_soft_v2.wav",
+      "duration": 0.727
+    },
+    {
+      "id": "light.whoosh_soft.v3",
+      "sfx": "whoosh_soft",
+      "variation": 3,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "slide",
+        "fade"
+      ],
+      "file": "light/transition/whoosh_soft_v3.wav",
+      "duration": 0.732
+    },
+    {
+      "id": "light.whoosh_fast.v1",
+      "sfx": "whoosh_fast",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "quick",
+        "wipe"
+      ],
+      "file": "light/transition/whoosh_fast_v1.wav",
+      "duration": 0.377
+    },
+    {
+      "id": "light.whoosh_fast.v2",
+      "sfx": "whoosh_fast",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "quick",
+        "wipe"
+      ],
+      "file": "light/transition/whoosh_fast_v2.wav",
+      "duration": 0.378
+    },
+    {
+      "id": "light.whoosh_fast.v3",
+      "sfx": "whoosh_fast",
+      "variation": 3,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "quick",
+        "wipe"
+      ],
+      "file": "light/transition/whoosh_fast_v3.wav",
+      "duration": 0.378
+    },
+    {
+      "id": "light.swoosh_air.v1",
+      "sfx": "swoosh_air",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "airy",
+        "element"
+      ],
+      "file": "light/transition/swoosh_air_v1.wav",
+      "duration": 0.529
+    },
+    {
+      "id": "light.swoosh_air.v2",
+      "sfx": "swoosh_air",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "airy",
+        "element"
+      ],
+      "file": "light/transition/swoosh_air_v2.wav",
+      "duration": 0.529
+    },
+    {
+      "id": "light.swoosh_air.v3",
+      "sfx": "swoosh_air",
+      "variation": 3,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "airy",
+        "element"
+      ],
+      "file": "light/transition/swoosh_air_v3.wav",
+      "duration": 0.53
+    },
+    {
+      "id": "light.light_sweep.v1",
+      "sfx": "light_sweep",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "shine",
+        "reveal"
+      ],
+      "file": "light/transition/light_sweep_v1.wav",
+      "duration": 1.242
+    },
+    {
+      "id": "light.light_sweep.v2",
+      "sfx": "light_sweep",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "shine",
+        "reveal"
+      ],
+      "file": "light/transition/light_sweep_v2.wav",
+      "duration": 1.268
+    },
+    {
+      "id": "light.push_slide.v1",
+      "sfx": "push_slide",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "push",
+        "slide"
+      ],
+      "file": "light/transition/push_slide_v1.wav",
+      "duration": 0.497
+    },
+    {
+      "id": "light.push_slide.v2",
+      "sfx": "push_slide",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "push",
+        "slide"
+      ],
+      "file": "light/transition/push_slide_v2.wav",
+      "duration": 0.496
+    },
+    {
+      "id": "light.push_slide.v3",
+      "sfx": "push_slide",
+      "variation": 3,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "push",
+        "slide"
+      ],
+      "file": "light/transition/push_slide_v3.wav",
+      "duration": 0.495
+    },
+    {
+      "id": "light.zoom_through.v1",
+      "sfx": "zoom_through",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "zoom"
+      ],
+      "file": "light/transition/zoom_through_v1.wav",
+      "duration": 1.128
+    },
+    {
+      "id": "light.zoom_through.v2",
+      "sfx": "zoom_through",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "zoom"
+      ],
+      "file": "light/transition/zoom_through_v2.wav",
+      "duration": 1.137
+    },
+    {
+      "id": "light.glitch_cut.v1",
+      "sfx": "glitch_cut",
+      "variation": 1,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "glitch",
+        "tech"
+      ],
+      "file": "light/transition/glitch_cut_v1.wav",
+      "duration": 0.279
+    },
+    {
+      "id": "light.glitch_cut.v2",
+      "sfx": "glitch_cut",
+      "variation": 2,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "glitch",
+        "tech"
+      ],
+      "file": "light/transition/glitch_cut_v2.wav",
+      "duration": 0.292
+    },
+    {
+      "id": "light.glitch_cut.v3",
+      "sfx": "glitch_cut",
+      "variation": 3,
+      "look": "light",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "glitch",
+        "tech"
+      ],
+      "file": "light/transition/glitch_cut_v3.wav",
+      "duration": 0.355
+    },
+    {
+      "id": "light.pop.v1",
+      "sfx": "pop",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "card",
+        "chip"
+      ],
+      "file": "light/ui/pop_v1.wav",
+      "duration": 0.2
+    },
+    {
+      "id": "light.pop.v2",
+      "sfx": "pop",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "card",
+        "chip"
+      ],
+      "file": "light/ui/pop_v2.wav",
+      "duration": 0.2
+    },
+    {
+      "id": "light.pop.v3",
+      "sfx": "pop",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "card",
+        "chip"
+      ],
+      "file": "light/ui/pop_v3.wav",
+      "duration": 0.2
+    },
+    {
+      "id": "light.pop_small.v1",
+      "sfx": "pop_small",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "icon",
+        "small"
+      ],
+      "file": "light/ui/pop_small_v1.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "light.pop_small.v2",
+      "sfx": "pop_small",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "icon",
+        "small"
+      ],
+      "file": "light/ui/pop_small_v2.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "light.pop_small.v3",
+      "sfx": "pop_small",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "icon",
+        "small"
+      ],
+      "file": "light/ui/pop_small_v3.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "light.click.v1",
+      "sfx": "click",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "click",
+        "button",
+        "cursor"
+      ],
+      "file": "light/ui/click_v1.wav",
+      "duration": 0.05
+    },
+    {
+      "id": "light.click.v2",
+      "sfx": "click",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "click",
+        "button",
+        "cursor"
+      ],
+      "file": "light/ui/click_v2.wav",
+      "duration": 0.05
+    },
+    {
+      "id": "light.click.v3",
+      "sfx": "click",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "click",
+        "button",
+        "cursor"
+      ],
+      "file": "light/ui/click_v3.wav",
+      "duration": 0.05
+    },
+    {
+      "id": "light.tap.v1",
+      "sfx": "tap",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "tap",
+        "mobile"
+      ],
+      "file": "light/ui/tap_v1.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "light.tap.v2",
+      "sfx": "tap",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "tap",
+        "mobile"
+      ],
+      "file": "light/ui/tap_v2.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "light.tap.v3",
+      "sfx": "tap",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "tap",
+        "mobile"
+      ],
+      "file": "light/ui/tap_v3.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "light.toggle_on.v1",
+      "sfx": "toggle_on",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "on",
+        "switch"
+      ],
+      "file": "light/ui/toggle_on_v1.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "light.toggle_on.v2",
+      "sfx": "toggle_on",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "on",
+        "switch"
+      ],
+      "file": "light/ui/toggle_on_v2.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "light.toggle_off.v1",
+      "sfx": "toggle_off",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "off",
+        "switch"
+      ],
+      "file": "light/ui/toggle_off_v1.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "light.toggle_off.v2",
+      "sfx": "toggle_off",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "off",
+        "switch"
+      ],
+      "file": "light/ui/toggle_off_v2.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "light.cursor_move.v1",
+      "sfx": "cursor_move",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "cursor",
+        "move"
+      ],
+      "file": "light/ui/cursor_move_v1.wav",
+      "duration": 0.159
+    },
+    {
+      "id": "light.cursor_move.v2",
+      "sfx": "cursor_move",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "cursor",
+        "move"
+      ],
+      "file": "light/ui/cursor_move_v2.wav",
+      "duration": 0.159
+    },
+    {
+      "id": "light.cursor_move.v3",
+      "sfx": "cursor_move",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "cursor",
+        "move"
+      ],
+      "file": "light/ui/cursor_move_v3.wav",
+      "duration": 0.158
+    },
+    {
+      "id": "light.tick.v1",
+      "sfx": "tick",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "tick",
+        "text"
+      ],
+      "file": "light/ui/tick_v1.wav",
+      "duration": 0.04
+    },
+    {
+      "id": "light.tick.v2",
+      "sfx": "tick",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "tick",
+        "text"
+      ],
+      "file": "light/ui/tick_v2.wav",
+      "duration": 0.04
+    },
+    {
+      "id": "light.tick.v3",
+      "sfx": "tick",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "tick",
+        "text"
+      ],
+      "file": "light/ui/tick_v3.wav",
+      "duration": 0.04
+    },
+    {
+      "id": "light.type_key.v1",
+      "sfx": "type_key",
+      "variation": 1,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "light/ui/type_key_v1.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "light.type_key.v2",
+      "sfx": "type_key",
+      "variation": 2,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "light/ui/type_key_v2.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "light.type_key.v3",
+      "sfx": "type_key",
+      "variation": 3,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "light/ui/type_key_v3.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "light.type_key.v4",
+      "sfx": "type_key",
+      "variation": 4,
+      "look": "light",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "light/ui/type_key_v4.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "light.ding.v1",
+      "sfx": "ding",
+      "variation": 1,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "notification",
+        "bell"
+      ],
+      "file": "light/notification/ding_v1.wav",
+      "duration": 1.619
+    },
+    {
+      "id": "light.ding.v2",
+      "sfx": "ding",
+      "variation": 2,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "notification",
+        "bell"
+      ],
+      "file": "light/notification/ding_v2.wav",
+      "duration": 1.648
+    },
+    {
+      "id": "light.chime_success.v1",
+      "sfx": "chime_success",
+      "variation": 1,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "success",
+        "check",
+        "complete"
+      ],
+      "file": "light/notification/chime_success_v1.wav",
+      "duration": 1.764
+    },
+    {
+      "id": "light.chime_success.v2",
+      "sfx": "chime_success",
+      "variation": 2,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "success",
+        "check",
+        "complete"
+      ],
+      "file": "light/notification/chime_success_v2.wav",
+      "duration": 1.721
+    },
+    {
+      "id": "light.chime_soft.v1",
+      "sfx": "chime_soft",
+      "variation": 1,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "soft",
+        "info"
+      ],
+      "file": "light/notification/chime_soft_v1.wav",
+      "duration": 2.011
+    },
+    {
+      "id": "light.chime_soft.v2",
+      "sfx": "chime_soft",
+      "variation": 2,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "soft",
+        "info"
+      ],
+      "file": "light/notification/chime_soft_v2.wav",
+      "duration": 2.006
+    },
+    {
+      "id": "light.error_buzz.v1",
+      "sfx": "error_buzz",
+      "variation": 1,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "error",
+        "warning"
+      ],
+      "file": "light/notification/error_buzz_v1.wav",
+      "duration": 0.31
+    },
+    {
+      "id": "light.error_buzz.v2",
+      "sfx": "error_buzz",
+      "variation": 2,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "error",
+        "warning"
+      ],
+      "file": "light/notification/error_buzz_v2.wav",
+      "duration": 0.31
+    },
+    {
+      "id": "light.message_in.v1",
+      "sfx": "message_in",
+      "variation": 1,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "message",
+        "chat"
+      ],
+      "file": "light/notification/message_in_v1.wav",
+      "duration": 0.79
+    },
+    {
+      "id": "light.message_in.v2",
+      "sfx": "message_in",
+      "variation": 2,
+      "look": "light",
+      "category": "notification",
+      "tags": [
+        "message",
+        "chat"
+      ],
+      "file": "light/notification/message_in_v2.wav",
+      "duration": 0.812
+    },
+    {
+      "id": "light.impact_soft.v1",
+      "sfx": "impact_soft",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "title",
+        "reveal"
+      ],
+      "file": "light/emphasis/impact_soft_v1.wav",
+      "duration": 1.17
+    },
+    {
+      "id": "light.impact_soft.v2",
+      "sfx": "impact_soft",
+      "variation": 2,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "title",
+        "reveal"
+      ],
+      "file": "light/emphasis/impact_soft_v2.wav",
+      "duration": 1.137
+    },
+    {
+      "id": "light.impact_deep.v1",
+      "sfx": "impact_deep",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "cta",
+        "logo"
+      ],
+      "file": "light/emphasis/impact_deep_v1.wav",
+      "duration": 2.221
+    },
+    {
+      "id": "light.impact_deep.v2",
+      "sfx": "impact_deep",
+      "variation": 2,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "cta",
+        "logo"
+      ],
+      "file": "light/emphasis/impact_deep_v2.wav",
+      "duration": 2.244
+    },
+    {
+      "id": "light.riser_2.v1",
+      "sfx": "riser_2",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "riser",
+        "build",
+        "2s"
+      ],
+      "file": "light/emphasis/riser_2_v1.wav",
+      "duration": 2.0
+    },
+    {
+      "id": "light.riser_4.v1",
+      "sfx": "riser_4",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "riser",
+        "build",
+        "4s"
+      ],
+      "file": "light/emphasis/riser_4_v1.wav",
+      "duration": 4.0
+    },
+    {
+      "id": "light.riser_6.v1",
+      "sfx": "riser_6",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "riser",
+        "build",
+        "6s"
+      ],
+      "file": "light/emphasis/riser_6_v1.wav",
+      "duration": 6.0
+    },
+    {
+      "id": "light.sparkle.v1",
+      "sfx": "sparkle",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "sparkle",
+        "magic",
+        "highlight"
+      ],
+      "file": "light/emphasis/sparkle_v1.wav",
+      "duration": 1.277
+    },
+    {
+      "id": "light.sparkle.v2",
+      "sfx": "sparkle",
+      "variation": 2,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "sparkle",
+        "magic",
+        "highlight"
+      ],
+      "file": "light/emphasis/sparkle_v2.wav",
+      "duration": 1.377
+    },
+    {
+      "id": "light.sparkle.v3",
+      "sfx": "sparkle",
+      "variation": 3,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "sparkle",
+        "magic",
+        "highlight"
+      ],
+      "file": "light/emphasis/sparkle_v3.wav",
+      "duration": 1.406
+    },
+    {
+      "id": "light.shimmer.v1",
+      "sfx": "shimmer",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "shimmer",
+        "glow"
+      ],
+      "file": "light/emphasis/shimmer_v1.wav",
+      "duration": 1.951
+    },
+    {
+      "id": "light.shimmer.v2",
+      "sfx": "shimmer",
+      "variation": 2,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "shimmer",
+        "glow"
+      ],
+      "file": "light/emphasis/shimmer_v2.wav",
+      "duration": 2.043
+    },
+    {
+      "id": "light.boom_sub.v1",
+      "sfx": "boom_sub",
+      "variation": 1,
+      "look": "light",
+      "category": "emphasis",
+      "tags": [
+        "sub",
+        "bass",
+        "boom"
+      ],
+      "file": "light/emphasis/boom_sub_v1.wav",
+      "duration": 2.0
+    },
+    {
+      "id": "light.counter_tick.v1",
+      "sfx": "counter_tick",
+      "variation": 1,
+      "look": "light",
+      "category": "data",
+      "tags": [
+        "counter",
+        "number"
+      ],
+      "file": "light/data/counter_tick_v1.wav",
+      "duration": 0.03
+    },
+    {
+      "id": "light.counter_tick.v2",
+      "sfx": "counter_tick",
+      "variation": 2,
+      "look": "light",
+      "category": "data",
+      "tags": [
+        "counter",
+        "number"
+      ],
+      "file": "light/data/counter_tick_v2.wav",
+      "duration": 0.03
+    },
+    {
+      "id": "light.counter_tick.v3",
+      "sfx": "counter_tick",
+      "variation": 3,
+      "look": "light",
+      "category": "data",
+      "tags": [
+        "counter",
+        "number"
+      ],
+      "file": "light/data/counter_tick_v3.wav",
+      "duration": 0.03
+    },
+    {
+      "id": "light.stat_hit.v1",
+      "sfx": "stat_hit",
+      "variation": 1,
+      "look": "light",
+      "category": "data",
+      "tags": [
+        "stat",
+        "number",
+        "reveal"
+      ],
+      "file": "light/data/stat_hit_v1.wav",
+      "duration": 1.121
+    },
+    {
+      "id": "light.stat_hit.v2",
+      "sfx": "stat_hit",
+      "variation": 2,
+      "look": "light",
+      "category": "data",
+      "tags": [
+        "stat",
+        "number",
+        "reveal"
+      ],
+      "file": "light/data/stat_hit_v2.wav",
+      "duration": 1.104
+    },
+    {
+      "id": "light.progress_fill.v1",
+      "sfx": "progress_fill",
+      "variation": 1,
+      "look": "light",
+      "category": "data",
+      "tags": [
+        "progress",
+        "loading"
+      ],
+      "file": "light/data/progress_fill_v1.wav",
+      "duration": 0.999
+    },
+    {
+      "id": "light.air_pad_swell.v1",
+      "sfx": "air_pad_swell",
+      "variation": 1,
+      "look": "light",
+      "category": "ambient",
+      "tags": [
+        "pad",
+        "swell",
+        "bed"
+      ],
+      "file": "light/ambient/air_pad_swell_v1.wav",
+      "duration": 3.996
+    },
+    {
+      "id": "light.tail_reverb.v1",
+      "sfx": "tail_reverb",
+      "variation": 1,
+      "look": "light",
+      "category": "ambient",
+      "tags": [
+        "tail",
+        "space"
+      ],
+      "file": "light/ambient/tail_reverb_v1.wav",
+      "duration": 1.638
+    },
+    {
+      "id": "dark.whoosh_soft.v1",
+      "sfx": "whoosh_soft",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "slide",
+        "fade"
+      ],
+      "file": "dark/transition/whoosh_soft_v1.wav",
+      "duration": 0.914
+    },
+    {
+      "id": "dark.whoosh_soft.v2",
+      "sfx": "whoosh_soft",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "slide",
+        "fade"
+      ],
+      "file": "dark/transition/whoosh_soft_v2.wav",
+      "duration": 0.922
+    },
+    {
+      "id": "dark.whoosh_soft.v3",
+      "sfx": "whoosh_soft",
+      "variation": 3,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "slide",
+        "fade"
+      ],
+      "file": "dark/transition/whoosh_soft_v3.wav",
+      "duration": 0.914
+    },
+    {
+      "id": "dark.whoosh_fast.v1",
+      "sfx": "whoosh_fast",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "quick",
+        "wipe"
+      ],
+      "file": "dark/transition/whoosh_fast_v1.wav",
+      "duration": 0.378
+    },
+    {
+      "id": "dark.whoosh_fast.v2",
+      "sfx": "whoosh_fast",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "quick",
+        "wipe"
+      ],
+      "file": "dark/transition/whoosh_fast_v2.wav",
+      "duration": 0.377
+    },
+    {
+      "id": "dark.whoosh_fast.v3",
+      "sfx": "whoosh_fast",
+      "variation": 3,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "quick",
+        "wipe"
+      ],
+      "file": "dark/transition/whoosh_fast_v3.wav",
+      "duration": 0.377
+    },
+    {
+      "id": "dark.swoosh_air.v1",
+      "sfx": "swoosh_air",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "airy",
+        "element"
+      ],
+      "file": "dark/transition/swoosh_air_v1.wav",
+      "duration": 0.529
+    },
+    {
+      "id": "dark.swoosh_air.v2",
+      "sfx": "swoosh_air",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "airy",
+        "element"
+      ],
+      "file": "dark/transition/swoosh_air_v2.wav",
+      "duration": 0.529
+    },
+    {
+      "id": "dark.swoosh_air.v3",
+      "sfx": "swoosh_air",
+      "variation": 3,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "airy",
+        "element"
+      ],
+      "file": "dark/transition/swoosh_air_v3.wav",
+      "duration": 0.525
+    },
+    {
+      "id": "dark.light_sweep.v1",
+      "sfx": "light_sweep",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "shine",
+        "reveal"
+      ],
+      "file": "dark/transition/light_sweep_v1.wav",
+      "duration": 1.267
+    },
+    {
+      "id": "dark.light_sweep.v2",
+      "sfx": "light_sweep",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "shine",
+        "reveal"
+      ],
+      "file": "dark/transition/light_sweep_v2.wav",
+      "duration": 1.278
+    },
+    {
+      "id": "dark.push_slide.v1",
+      "sfx": "push_slide",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "push",
+        "slide"
+      ],
+      "file": "dark/transition/push_slide_v1.wav",
+      "duration": 0.493
+    },
+    {
+      "id": "dark.push_slide.v2",
+      "sfx": "push_slide",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "push",
+        "slide"
+      ],
+      "file": "dark/transition/push_slide_v2.wav",
+      "duration": 0.493
+    },
+    {
+      "id": "dark.push_slide.v3",
+      "sfx": "push_slide",
+      "variation": 3,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "push",
+        "slide"
+      ],
+      "file": "dark/transition/push_slide_v3.wav",
+      "duration": 0.493
+    },
+    {
+      "id": "dark.zoom_through.v1",
+      "sfx": "zoom_through",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "zoom"
+      ],
+      "file": "dark/transition/zoom_through_v1.wav",
+      "duration": 1.173
+    },
+    {
+      "id": "dark.zoom_through.v2",
+      "sfx": "zoom_through",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "zoom"
+      ],
+      "file": "dark/transition/zoom_through_v2.wav",
+      "duration": 1.135
+    },
+    {
+      "id": "dark.glitch_cut.v1",
+      "sfx": "glitch_cut",
+      "variation": 1,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "glitch",
+        "tech"
+      ],
+      "file": "dark/transition/glitch_cut_v1.wav",
+      "duration": 0.303
+    },
+    {
+      "id": "dark.glitch_cut.v2",
+      "sfx": "glitch_cut",
+      "variation": 2,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "glitch",
+        "tech"
+      ],
+      "file": "dark/transition/glitch_cut_v2.wav",
+      "duration": 0.318
+    },
+    {
+      "id": "dark.glitch_cut.v3",
+      "sfx": "glitch_cut",
+      "variation": 3,
+      "look": "dark",
+      "category": "transition",
+      "tags": [
+        "transition",
+        "glitch",
+        "tech"
+      ],
+      "file": "dark/transition/glitch_cut_v3.wav",
+      "duration": 0.323
+    },
+    {
+      "id": "dark.pop.v1",
+      "sfx": "pop",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "card",
+        "chip"
+      ],
+      "file": "dark/ui/pop_v1.wav",
+      "duration": 0.2
+    },
+    {
+      "id": "dark.pop.v2",
+      "sfx": "pop",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "card",
+        "chip"
+      ],
+      "file": "dark/ui/pop_v2.wav",
+      "duration": 0.2
+    },
+    {
+      "id": "dark.pop.v3",
+      "sfx": "pop",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "card",
+        "chip"
+      ],
+      "file": "dark/ui/pop_v3.wav",
+      "duration": 0.2
+    },
+    {
+      "id": "dark.pop_small.v1",
+      "sfx": "pop_small",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "icon",
+        "small"
+      ],
+      "file": "dark/ui/pop_small_v1.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "dark.pop_small.v2",
+      "sfx": "pop_small",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "icon",
+        "small"
+      ],
+      "file": "dark/ui/pop_small_v2.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "dark.pop_small.v3",
+      "sfx": "pop_small",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "entrance",
+        "icon",
+        "small"
+      ],
+      "file": "dark/ui/pop_small_v3.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "dark.click.v1",
+      "sfx": "click",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "click",
+        "button",
+        "cursor"
+      ],
+      "file": "dark/ui/click_v1.wav",
+      "duration": 0.05
+    },
+    {
+      "id": "dark.click.v2",
+      "sfx": "click",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "click",
+        "button",
+        "cursor"
+      ],
+      "file": "dark/ui/click_v2.wav",
+      "duration": 0.05
+    },
+    {
+      "id": "dark.click.v3",
+      "sfx": "click",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "click",
+        "button",
+        "cursor"
+      ],
+      "file": "dark/ui/click_v3.wav",
+      "duration": 0.05
+    },
+    {
+      "id": "dark.tap.v1",
+      "sfx": "tap",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "tap",
+        "mobile"
+      ],
+      "file": "dark/ui/tap_v1.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "dark.tap.v2",
+      "sfx": "tap",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "tap",
+        "mobile"
+      ],
+      "file": "dark/ui/tap_v2.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "dark.tap.v3",
+      "sfx": "tap",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "tap",
+        "mobile"
+      ],
+      "file": "dark/ui/tap_v3.wav",
+      "duration": 0.12
+    },
+    {
+      "id": "dark.toggle_on.v1",
+      "sfx": "toggle_on",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "on",
+        "switch"
+      ],
+      "file": "dark/ui/toggle_on_v1.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "dark.toggle_on.v2",
+      "sfx": "toggle_on",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "on",
+        "switch"
+      ],
+      "file": "dark/ui/toggle_on_v2.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "dark.toggle_off.v1",
+      "sfx": "toggle_off",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "off",
+        "switch"
+      ],
+      "file": "dark/ui/toggle_off_v1.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "dark.toggle_off.v2",
+      "sfx": "toggle_off",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "toggle",
+        "off",
+        "switch"
+      ],
+      "file": "dark/ui/toggle_off_v2.wav",
+      "duration": 0.26
+    },
+    {
+      "id": "dark.cursor_move.v1",
+      "sfx": "cursor_move",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "cursor",
+        "move"
+      ],
+      "file": "dark/ui/cursor_move_v1.wav",
+      "duration": 0.159
+    },
+    {
+      "id": "dark.cursor_move.v2",
+      "sfx": "cursor_move",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "cursor",
+        "move"
+      ],
+      "file": "dark/ui/cursor_move_v2.wav",
+      "duration": 0.158
+    },
+    {
+      "id": "dark.cursor_move.v3",
+      "sfx": "cursor_move",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "cursor",
+        "move"
+      ],
+      "file": "dark/ui/cursor_move_v3.wav",
+      "duration": 0.159
+    },
+    {
+      "id": "dark.tick.v1",
+      "sfx": "tick",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "tick",
+        "text"
+      ],
+      "file": "dark/ui/tick_v1.wav",
+      "duration": 0.04
+    },
+    {
+      "id": "dark.tick.v2",
+      "sfx": "tick",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "tick",
+        "text"
+      ],
+      "file": "dark/ui/tick_v2.wav",
+      "duration": 0.04
+    },
+    {
+      "id": "dark.tick.v3",
+      "sfx": "tick",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "tick",
+        "text"
+      ],
+      "file": "dark/ui/tick_v3.wav",
+      "duration": 0.04
+    },
+    {
+      "id": "dark.type_key.v1",
+      "sfx": "type_key",
+      "variation": 1,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "dark/ui/type_key_v1.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "dark.type_key.v2",
+      "sfx": "type_key",
+      "variation": 2,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "dark/ui/type_key_v2.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "dark.type_key.v3",
+      "sfx": "type_key",
+      "variation": 3,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "dark/ui/type_key_v3.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "dark.type_key.v4",
+      "sfx": "type_key",
+      "variation": 4,
+      "look": "dark",
+      "category": "ui",
+      "tags": [
+        "typing",
+        "keyboard"
+      ],
+      "file": "dark/ui/type_key_v4.wav",
+      "duration": 0.06
+    },
+    {
+      "id": "dark.ding.v1",
+      "sfx": "ding",
+      "variation": 1,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "notification",
+        "bell"
+      ],
+      "file": "dark/notification/ding_v1.wav",
+      "duration": 1.655
+    },
+    {
+      "id": "dark.ding.v2",
+      "sfx": "ding",
+      "variation": 2,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "notification",
+        "bell"
+      ],
+      "file": "dark/notification/ding_v2.wav",
+      "duration": 1.651
+    },
+    {
+      "id": "dark.chime_success.v1",
+      "sfx": "chime_success",
+      "variation": 1,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "success",
+        "check",
+        "complete"
+      ],
+      "file": "dark/notification/chime_success_v1.wav",
+      "duration": 1.781
+    },
+    {
+      "id": "dark.chime_success.v2",
+      "sfx": "chime_success",
+      "variation": 2,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "success",
+        "check",
+        "complete"
+      ],
+      "file": "dark/notification/chime_success_v2.wav",
+      "duration": 1.752
+    },
+    {
+      "id": "dark.chime_soft.v1",
+      "sfx": "chime_soft",
+      "variation": 1,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "soft",
+        "info"
+      ],
+      "file": "dark/notification/chime_soft_v1.wav",
+      "duration": 2.093
+    },
+    {
+      "id": "dark.chime_soft.v2",
+      "sfx": "chime_soft",
+      "variation": 2,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "soft",
+        "info"
+      ],
+      "file": "dark/notification/chime_soft_v2.wav",
+      "duration": 1.992
+    },
+    {
+      "id": "dark.error_buzz.v1",
+      "sfx": "error_buzz",
+      "variation": 1,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "error",
+        "warning"
+      ],
+      "file": "dark/notification/error_buzz_v1.wav",
+      "duration": 0.31
+    },
+    {
+      "id": "dark.error_buzz.v2",
+      "sfx": "error_buzz",
+      "variation": 2,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "error",
+        "warning"
+      ],
+      "file": "dark/notification/error_buzz_v2.wav",
+      "duration": 0.31
+    },
+    {
+      "id": "dark.message_in.v1",
+      "sfx": "message_in",
+      "variation": 1,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "message",
+        "chat"
+      ],
+      "file": "dark/notification/message_in_v1.wav",
+      "duration": 0.794
+    },
+    {
+      "id": "dark.message_in.v2",
+      "sfx": "message_in",
+      "variation": 2,
+      "look": "dark",
+      "category": "notification",
+      "tags": [
+        "message",
+        "chat"
+      ],
+      "file": "dark/notification/message_in_v2.wav",
+      "duration": 0.789
+    },
+    {
+      "id": "dark.impact_soft.v1",
+      "sfx": "impact_soft",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "title",
+        "reveal"
+      ],
+      "file": "dark/emphasis/impact_soft_v1.wav",
+      "duration": 1.599
+    },
+    {
+      "id": "dark.impact_soft.v2",
+      "sfx": "impact_soft",
+      "variation": 2,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "title",
+        "reveal"
+      ],
+      "file": "dark/emphasis/impact_soft_v2.wav",
+      "duration": 1.619
+    },
+    {
+      "id": "dark.impact_deep.v1",
+      "sfx": "impact_deep",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "cta",
+        "logo"
+      ],
+      "file": "dark/emphasis/impact_deep_v1.wav",
+      "duration": 2.312
+    },
+    {
+      "id": "dark.impact_deep.v2",
+      "sfx": "impact_deep",
+      "variation": 2,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "hit",
+        "cta",
+        "logo"
+      ],
+      "file": "dark/emphasis/impact_deep_v2.wav",
+      "duration": 2.3
+    },
+    {
+      "id": "dark.riser_2.v1",
+      "sfx": "riser_2",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "riser",
+        "build",
+        "2s"
+      ],
+      "file": "dark/emphasis/riser_2_v1.wav",
+      "duration": 2.0
+    },
+    {
+      "id": "dark.riser_4.v1",
+      "sfx": "riser_4",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "riser",
+        "build",
+        "4s"
+      ],
+      "file": "dark/emphasis/riser_4_v1.wav",
+      "duration": 4.0
+    },
+    {
+      "id": "dark.riser_6.v1",
+      "sfx": "riser_6",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "riser",
+        "build",
+        "6s"
+      ],
+      "file": "dark/emphasis/riser_6_v1.wav",
+      "duration": 6.0
+    },
+    {
+      "id": "dark.sparkle.v1",
+      "sfx": "sparkle",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "sparkle",
+        "magic",
+        "highlight"
+      ],
+      "file": "dark/emphasis/sparkle_v1.wav",
+      "duration": 1.173
+    },
+    {
+      "id": "dark.sparkle.v2",
+      "sfx": "sparkle",
+      "variation": 2,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "sparkle",
+        "magic",
+        "highlight"
+      ],
+      "file": "dark/emphasis/sparkle_v2.wav",
+      "duration": 1.372
+    },
+    {
+      "id": "dark.sparkle.v3",
+      "sfx": "sparkle",
+      "variation": 3,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "sparkle",
+        "magic",
+        "highlight"
+      ],
+      "file": "dark/emphasis/sparkle_v3.wav",
+      "duration": 1.357
+    },
+    {
+      "id": "dark.shimmer.v1",
+      "sfx": "shimmer",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "shimmer",
+        "glow"
+      ],
+      "file": "dark/emphasis/shimmer_v1.wav",
+      "duration": 2.06
+    },
+    {
+      "id": "dark.shimmer.v2",
+      "sfx": "shimmer",
+      "variation": 2,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "shimmer",
+        "glow"
+      ],
+      "file": "dark/emphasis/shimmer_v2.wav",
+      "duration": 1.988
+    },
+    {
+      "id": "dark.boom_sub.v1",
+      "sfx": "boom_sub",
+      "variation": 1,
+      "look": "dark",
+      "category": "emphasis",
+      "tags": [
+        "sub",
+        "bass",
+        "boom"
+      ],
+      "file": "dark/emphasis/boom_sub_v1.wav",
+      "duration": 2.0
+    },
+    {
+      "id": "dark.counter_tick.v1",
+      "sfx": "counter_tick",
+      "variation": 1,
+      "look": "dark",
+      "category": "data",
+      "tags": [
+        "counter",
+        "number"
+      ],
+      "file": "dark/data/counter_tick_v1.wav",
+      "duration": 0.03
+    },
+    {
+      "id": "dark.counter_tick.v2",
+      "sfx": "counter_tick",
+      "variation": 2,
+      "look": "dark",
+      "category": "data",
+      "tags": [
+        "counter",
+        "number"
+      ],
+      "file": "dark/data/counter_tick_v2.wav",
+      "duration": 0.03
+    },
+    {
+      "id": "dark.counter_tick.v3",
+      "sfx": "counter_tick",
+      "variation": 3,
+      "look": "dark",
+      "category": "data",
+      "tags": [
+        "counter",
+        "number"
+      ],
+      "file": "dark/data/counter_tick_v3.wav",
+      "duration": 0.03
+    },
+    {
+      "id": "dark.stat_hit.v1",
+      "sfx": "stat_hit",
+      "variation": 1,
+      "look": "dark",
+      "category": "data",
+      "tags": [
+        "stat",
+        "number",
+        "reveal"
+      ],
+      "file": "dark/data/stat_hit_v1.wav",
+      "duration": 1.587
+    },
+    {
+      "id": "dark.stat_hit.v2",
+      "sfx": "stat_hit",
+      "variation": 2,
+      "look": "dark",
+      "category": "data",
+      "tags": [
+        "stat",
+        "number",
+        "reveal"
+      ],
+      "file": "dark/data/stat_hit_v2.wav",
+      "duration": 1.567
+    },
+    {
+      "id": "dark.progress_fill.v1",
+      "sfx": "progress_fill",
+      "variation": 1,
+      "look": "dark",
+      "category": "data",
+      "tags": [
+        "progress",
+        "loading"
+      ],
+      "file": "dark/data/progress_fill_v1.wav",
+      "duration": 0.999
+    },
+    {
+      "id": "dark.air_pad_swell.v1",
+      "sfx": "air_pad_swell",
+      "variation": 1,
+      "look": "dark",
+      "category": "ambient",
+      "tags": [
+        "pad",
+        "swell",
+        "bed"
+      ],
+      "file": "dark/ambient/air_pad_swell_v1.wav",
+      "duration": 3.715
+    },
+    {
+      "id": "dark.tail_reverb.v1",
+      "sfx": "tail_reverb",
+      "variation": 1,
+      "look": "dark",
+      "category": "ambient",
+      "tags": [
+        "tail",
+        "space"
+      ],
+      "file": "dark/ambient/tail_reverb_v1.wav",
+      "duration": 2.233
+    }
+  ]
+}

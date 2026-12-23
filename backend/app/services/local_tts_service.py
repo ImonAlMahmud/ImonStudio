@@ -1,0 +1,198 @@
+import asyncio
+import importlib.util
+from pathlib import Path
+from typing import Any
+
+EDGE_VOICES = [
+    {"id": "en-US-AndrewNeural", "name": "English (US) — Andrew (Male · Expressive)", "lang": "en"},
+    {"id": "en-US-AriaNeural", "name": "English (US) — Aria (Female)", "lang": "en"},
+    {"id": "en-US-GuyNeural", "name": "English (US) — Guy (Male)", "lang": "en"},
+    {"id": "en-US-JennyNeural", "name": "English (US) — Jenny (Friendly)", "lang": "en"},
+    {"id": "en-IN-PrabhatNeural", "name": "English (Indian) — Prabhat (Male)", "lang": "en-IN"},
+    {"id": "en-IN-NeerjaNeural", "name": "English (Indian) — Neerja (Female)", "lang": "en-IN"},
+    {"id": "en-GB-SoniaNeural", "name": "English (UK) — Sonia (Female)", "lang": "en"},
+    {"id": "en-GB-RyanNeural", "name": "English (UK) — Ryan (Male)", "lang": "en"},
+    {"id": "bn-BD-PradeepNeural", "name": "Bangla (BD) — Pradeep (Male)", "lang": "bn"},
+    {"id": "bn-BD-NabanitaNeural", "name": "Bangla (BD) — Nabanita (Female)", "lang": "bn"},
+    {"id": "bn-IN-BashkarNeural", "name": "Bangla (IN) — Bashkar (Male)", "lang": "bn"},
+    {"id": "bn-IN-TanishaaNeural", "name": "Bangla (IN) — Tanishaa (Female)", "lang": "bn"},
+]
+
+_CHATTERBOX_CACHE: dict[str, Any] = {}
+
+
+def _is_bangla_text(text: str) -> bool:
+    return any("\u0980" <= ch <= "\u09ff" for ch in (text or ""))
+
+
+def _has_pkg(name: str) -> bool:
+    return importlib.util.find_spec(name) is not None
+
+
+def get_local_tts_status() -> dict[str, Any]:
+    chatterbox_ok = _has_pkg("chatterbox")
+    edge_ok = _has_pkg("edge_tts")
+    pyttsx3_ok = _has_pkg("pyttsx3")
+
+    pyttsx3_voices: list[dict[str, str]] = []
+    if pyttsx3_ok:
+        try:
+            import pyttsx3
+            eng = pyttsx3.init()
+            for v in eng.getProperty("voices") or []:
+                pyttsx3_voices.append({"id": v.id, "name": v.name, "lang": "auto"})
+        except Exception:
+            pass
+
+    return {
+        "engines": [
+            {
+                "id": "chatterbox",
+                "name": "Chatterbox TTS (Resemble AI Local)",
+                "installed": chatterbox_ok,
+                "install_hint": "pip install chatterbox-tts",
+                "description": "Expressive neural local TTS with zero-shot voice cloning (English + Bangla Multilingual) & emotion exaggeration.",
+                "voices": [
+                    {"id": "default", "name": "Chatterbox English (Zero-Shot Clone)", "lang": "en"},
+                    {"id": "multilingual-bn", "name": "Chatterbox Multilingual — Bangla (Zero-Shot Clone)", "lang": "bn"},
+                ],
+            },
+            {
+                "id": "edge_tts",
+                "name": "Edge TTS (Python, Free & Multilingual)",
+                "installed": edge_ok,
+                "install_hint": "pip install edge-tts",
+                "description": "Fast, high-quality voices including Bangla (bn-BD) and English. No API key required.",
+                "voices": EDGE_VOICES,
+            },
+            {
+                "id": "pyttsx3",
+                "name": "pyttsx3 (100% Offline System Voice)",
+                "installed": pyttsx3_ok,
+                "install_hint": "pip install pyttsx3",
+                "description": "Uses your OS built-in speech engine (Windows SAPI5 / eSpeak). Works offline.",
+                "voices": pyttsx3_voices or [{"id": "default", "name": "System Default Voice", "lang": "auto"}],
+            },
+        ]
+    }
+
+
+def _generate_chatterbox(
+    text: str,
+    output_path: Path,
+    exaggeration: float = 0.5,
+    cfg_weight: float = 0.5,
+    audio_prompt_path: str | None = None,
+    language: str = "auto",
+) -> Path:
+    if not _has_pkg("chatterbox"):
+        raise RuntimeError(
+            "chatterbox-tts is not installed in backend/.venv. Run: backend\\.venv\\Scripts\\pip install chatterbox-tts"
+        )
+    import os
+    from app.core.config import STORAGE_DIR
+    hf_cache = STORAGE_DIR / "hf_cache"
+    hf_cache.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("HF_HOME", str(hf_cache))
+
+    import torch
+    import perth
+    if getattr(perth, "PerthImplicitWatermarker", None) is None:
+        class _NoOpWatermarker:
+            def apply_watermark(self, wav, sample_rate=None):
+                return wav
+        perth.PerthImplicitWatermarker = _NoOpWatermarker
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    use_bn = (language or "").lower().startswith("bn") or _is_bangla_text(text)
+
+    kwargs: dict[str, Any] = {
+        "exaggeration": max(0.0, min(1.0, float(exaggeration))),
+        "cfg_weight": max(0.0, min(1.0, float(cfg_weight))),
+    }
+    if audio_prompt_path and Path(audio_prompt_path).is_file():
+        kwargs["audio_prompt_path"] = audio_prompt_path
+
+    if use_bn:
+        cache_key = f"mtl:{device}"
+        model = _CHATTERBOX_CACHE.get(cache_key)
+        if model is None:
+            from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+            model = ChatterboxMultilingualTTS.from_pretrained(device=device)
+            _CHATTERBOX_CACHE[cache_key] = model
+        kwargs["language_id"] = "bn"
+    else:
+        cache_key = f"en:{device}"
+        model = _CHATTERBOX_CACHE.get(cache_key)
+        if model is None:
+            from chatterbox.tts import ChatterboxTTS
+            model = ChatterboxTTS.from_pretrained(device=device)
+            _CHATTERBOX_CACHE[cache_key] = model
+
+    wav = model.generate(text, **kwargs)
+    out_wav = output_path.with_suffix(".wav")
+    import soundfile as sf
+    sf.write(str(out_wav), wav.squeeze().detach().cpu().numpy(), model.sr)
+    return out_wav
+
+
+async def _generate_edge_tts(
+    text: str,
+    output_path: Path,
+    voice: str = "en-US-AriaNeural",
+    rate: str = "+0%",
+) -> Path:
+    if not _has_pkg("edge_tts"):
+        raise RuntimeError(
+            "edge-tts is not installed in backend/.venv. Run: backend\\.venv\\Scripts\\pip install edge-tts"
+        )
+    import edge_tts
+
+    out_mp3 = output_path.with_suffix(".mp3")
+    communicate = edge_tts.Communicate(text=text, voice=voice or "en-US-AriaNeural", rate=rate or "+0%")
+    await communicate.save(str(out_mp3))
+    return out_mp3
+
+
+def _generate_pyttsx3(text: str, output_path: Path, voice_id: str | None = None, rate: int = 175) -> Path:
+    if not _has_pkg("pyttsx3"):
+        raise RuntimeError(
+            "pyttsx3 is not installed in backend/.venv. Run: backend\\.venv\\Scripts\\pip install pyttsx3"
+        )
+    import pyttsx3
+
+    out_wav = output_path.with_suffix(".wav")
+    engine = pyttsx3.init()
+    engine.setProperty("rate", max(80, min(300, int(rate))))
+    if voice_id and voice_id != "default":
+        try:
+            engine.setProperty("voice", voice_id)
+        except Exception:
+            pass
+    engine.save_to_file(text, str(out_wav))
+    engine.runAndWait()
+    return out_wav
+
+
+async def generate_local_speech(
+    engine: str,
+    text: str,
+    output_base: Path,
+    voice: str = "default",
+    exaggeration: float = 0.5,
+    cfg_weight: float = 0.5,
+    rate: str = "+0%",
+    audio_prompt_path: str | None = None,
+    language: str = "auto",
+) -> Path:
+    eng = engine.lower().strip()
+    if eng == "chatterbox":
+        lang = "bn" if (voice == "multilingual-bn" or language == "bn") else language
+        return await asyncio.to_thread(
+            _generate_chatterbox, text, output_base, exaggeration, cfg_weight, audio_prompt_path, lang
+        )
+    if eng == "edge_tts":
+        return await _generate_edge_tts(text, output_base, voice, rate)
+    if eng == "pyttsx3":
+        return await asyncio.to_thread(_generate_pyttsx3, text, output_base, voice)
+    raise ValueError(f"Unsupported local TTS engine: {engine}")
