@@ -8,42 +8,27 @@ import { resolveTheme } from "./theme";
  */
 export const MeshBackground: React.FC<{ bg: Record<string, any>; time: number; scale: number }> = ({
   bg,
-  time,
   scale,
 }) => {
   const { look, accent } = resolveTheme(bg);
-  const speed = Number(bg?.speed ?? 0.35);
-  const t = time * speed;
   const dark = look.id === "dark";
   const o = look.glowOpacity;
 
-  const blob = (
-    color: string,
-    cx: number,
-    cy: number,
-    r: number,
-    ax: number,
-    ay: number,
-    ph: number,
-    alpha: number
-  ) => {
-    const x = cx + Math.sin(t * 1.0 + ph) * ax;
-    const y = cy + Math.cos(t * 0.8 + ph * 1.7) * ay;
-    return `radial-gradient(circle at ${x.toFixed(2)}% ${y.toFixed(2)}%, ${color}${alphaHex(alpha * o)} 0%, ${color}00 ${r}%)`;
-  };
+  const blob = (color: string, cx: number, cy: number, r: number, alpha: number) =>
+    `radial-gradient(circle at ${cx}% ${cy}%, ${color}${alphaHex(alpha * o)} 0%, ${color}00 ${r}%)`;
 
   const layers = dark
     ? [
-        blob(accent.a, 85, 100, 55, 6, 5, 0.0, 1.0),
-        blob(accent.c, 10, 90, 45, 5, 6, 2.1, 0.7),
-        blob(accent.b, 70, 0, 40, 6, 4, 4.0, 0.55),
-        blob(accent.a, 15, 10, 35, 4, 5, 5.5, 0.35),
+        blob(accent.a, 85, 95, 55, 1.0),
+        blob(accent.c, 12, 88, 45, 0.7),
+        blob(accent.b, 72, 4, 42, 0.55),
+        blob(accent.a, 16, 12, 36, 0.35),
       ]
     : [
-        blob(accent.b, 12, 95, 60, 6, 5, 0.0, 1.0),
-        blob(accent.c, 92, 88, 52, 5, 6, 2.1, 0.9),
-        blob(accent.a, 88, 6, 45, 6, 4, 4.0, 0.7),
-        blob(accent.c, 8, 8, 40, 4, 5, 5.5, 0.55),
+        blob(accent.b, 14, 92, 58, 1.0),
+        blob(accent.c, 90, 86, 52, 0.9),
+        blob(accent.a, 86, 8, 45, 0.7),
+        blob(accent.c, 10, 10, 40, 0.55),
       ];
 
   return (
@@ -70,7 +55,7 @@ export const MeshBackground: React.FC<{ bg: Record<string, any>; time: number; s
             inset: 0,
             backgroundImage: `url(${staticFile("grain.png")})`,
             backgroundSize: `${256 * scale}px ${256 * scale}px`,
-            opacity: look.grain * 1.4,
+            opacity: look.grain * 0.75,
             pointerEvents: "none",
           }}
         />

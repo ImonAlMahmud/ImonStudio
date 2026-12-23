@@ -68,9 +68,9 @@ function getPresetOptions(presetName) {
     default:
       return {
         imageFormat: "jpeg",
-        jpegQuality: 88,
-        x264Preset: "veryfast",
-        crf: 21,
+        jpegQuality: 92,
+        x264Preset: "fast",
+        crf: 19,
       };
   }
 }

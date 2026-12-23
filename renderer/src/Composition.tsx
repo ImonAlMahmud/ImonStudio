@@ -279,7 +279,7 @@ const LayerRenderer: React.FC<{ layer: EngineLayer; sceneTime: number; scaleFact
       );
     }
 
-    if (useKineticWords) {
+    if (useKineticWords && rawSize >= 72) {
       const lines = displayed.split("\n");
       let wordIndex = 0;
       return (
