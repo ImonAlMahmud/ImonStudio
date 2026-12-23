@@ -60,7 +60,8 @@ git clone https://github.com/ImonAlMahmud/ImonStudio.git
 cd ImonStudio
 ```
 
-Then **double-click `RUN_STUDIO.bat`**.
+Then **double-click `RUN_STUDIO.bat`**.  
+*(Note: If you downloaded the ZIP from GitHub instead of `git clone`, Windows SmartScreen may show "Unknown Publisher" because `.bat` scripts cannot be code-signed — click **More info → Run anyway**.)*
 
 On first launch, `RUN_STUDIO.bat` automatically:
 1. Checks and installs **Python 3.12**, **Node.js LTS**, and **FFmpeg** via `winget` (if missing).

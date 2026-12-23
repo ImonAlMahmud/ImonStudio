@@ -1,10 +1,11 @@
 @echo off
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
-title Product Video Studio Pro - All-in-One Windows Launcher
+title ImonStudio (Product Video Studio) - by Mahmudur Rahman Imon
 
 echo ========================================================================
-echo   PRODUCT VIDEO STUDIO (LOCAL EDITION) - ALL-IN-ONE WINDOWS LAUNCHER
+echo   IMONSTUDIO (PRODUCT VIDEO STUDIO) - ALL-IN-ONE WINDOWS LAUNCHER
+echo   Author: Mahmudur Rahman Imon  ^|  https://www.imonmrahman.com
 echo   Dual Engine: Remotion + HyperFrames  ^|  CPU/8GB-RAM Auto-Optimized
 echo ========================================================================
 echo.
