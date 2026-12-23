@@ -187,11 +187,8 @@ def _build_render_payload(
             if lyr.asset_id and lyr.asset_id in assets_map:
                 asset_path = safe_resolve_storage_path(assets_map[lyr.asset_id].relative_path)
                 if asset_path.exists():
-                    if lyr.layer_type in ("image", "logo"):
-                        asset_path = _optimize_image_for_render(
-                            asset_path, max_img_w, max_img_h, img_cache_dir, log_lines
-                        )
-                    asset_url = asset_path.as_uri()
+                    # Serve via local HTTP API so Remotion's http://localhost:3000 Chromium never blocks file:///
+                    asset_url = f"http://127.0.0.1:8000/api/assets/{lyr.asset_id}/file"
             try:
                 style = json.loads(lyr.style_json or "{}")
             except Exception:
