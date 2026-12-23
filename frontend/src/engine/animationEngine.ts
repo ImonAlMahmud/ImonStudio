@@ -450,6 +450,29 @@ export function buildBackgroundCss(bg: Record<string, any> | null | undefined): 
   if (!bg || typeof bg !== "object") {
     return "linear-gradient(135deg, #0f172a, #1e293b)";
   }
+  if (bg.type === "mesh") {
+    const dark = bg.look === "dark";
+    const acc = String(bg.accent || "indigo");
+    const lightAcc: Record<string, [string, string]> = {
+      teal: ["rgba(20,184,166,0.28)", "rgba(56,189,248,0.22)"],
+      sky: ["rgba(14,165,233,0.28)", "rgba(99,102,241,0.20)"],
+      pink: ["rgba(236,72,153,0.24)", "rgba(168,85,247,0.20)"],
+      orange: ["rgba(249,115,22,0.24)", "rgba(251,191,36,0.20)"],
+      indigo: ["rgba(99,102,241,0.26)", "rgba(56,189,248,0.20)"],
+    };
+    const darkAcc: Record<string, [string, string]> = {
+      teal: ["rgba(13,148,136,0.34)", "rgba(56,189,248,0.20)"],
+      sky: ["rgba(2,132,199,0.34)", "rgba(99,102,241,0.22)"],
+      pink: ["rgba(219,39,119,0.32)", "rgba(139,92,246,0.22)"],
+      orange: ["rgba(234,88,12,0.32)", "rgba(245,158,11,0.20)"],
+      indigo: ["rgba(79,70,229,0.34)", "rgba(56,189,248,0.20)"],
+    };
+    const [g1, g2] = (dark ? darkAcc : lightAcc)[acc] || (dark ? darkAcc.indigo : lightAcc.indigo);
+    const base = dark
+      ? "linear-gradient(135deg, #070b14 0%, #0f172a 55%, #091124 100%)"
+      : "linear-gradient(135deg, #f8fafc 0%, #eef2ff 52%, #e0f2fe 100%)";
+    return `radial-gradient(65% 60% at 18% 22%, ${g1} 0%, transparent 70%), radial-gradient(60% 55% at 82% 76%, ${g2} 0%, transparent 70%), ${base}`;
+  }
   if (bg.type === "solid") {
     return bg.color1 || "#0f172a";
   }
