@@ -235,6 +235,7 @@ REFINE_SYSTEM_PROMPT = """You are a senior motion graphics director for Product 
 The user wants to improve or update an existing video scene's visual style, colors, typography, layout, or animations based on their prompt.
 You will receive the current scene JSON (with its background, transition, narration, and layers).
 Return ONLY valid JSON with the updated scene fields and updated layers. Keep existing layer IDs unchanged! Do not delete asset-backed layers (image/video).
+NEVER put HTML tags (like <span>, <b>, or style="...") inside layer "content"; use plain text only and put styling in the "style" object.
 
 Supported background modes:
 - Animated Mesh (RECOMMENDED for premium look): {"type": "mesh", "look": "light" | "dark", "accent": "indigo" | "sky" | "pink" | "teal" | "orange"}

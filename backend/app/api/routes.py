@@ -1896,7 +1896,10 @@ async def refine_project_scene(project_id: str, payload: AIRefineRequest, db: Se
             if lid and lid in layer_map:
                 lyr = layer_map[lid]
                 if isinstance(ul.get("content"), str) and lyr.layer_type in ("text", "subtitle"):
-                    lyr.content = ul["content"]
+                    clean_txt = re.sub(r"<[^>]*>", "", ul["content"])
+                    clean_txt = re.sub(r'\bstyle\s*=\s*"[^"]*"\s*>?', "", clean_txt).strip()
+                    if clean_txt:
+                        lyr.content = clean_txt
                 for num_k in ("x", "y", "width", "height"):
                     if ul.get(num_k) is not None:
                         setattr(lyr, num_k, float(ul[num_k]))
