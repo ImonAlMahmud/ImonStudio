@@ -391,13 +391,7 @@ def _pick_effective_engine(requested_engine: str, payload: dict, hw: dict) -> st
     if eng == "hyperframes":
         return "hyperframes"
     if eng == "auto":
-        has_video_layers = any(
-            lyr.get("layer_type") in ("video", "screen_recording")
-            for sc in payload.get("scenes", [])
-            for lyr in sc.get("layers", [])
-        )
-        if hw.get("hyperframes_ready") and not has_video_layers:
-            return "hyperframes"
+        # Remotion supports all premium mesh/mockup/karaoke features & system Chrome reliably
         return "remotion"
     return "remotion"
 
