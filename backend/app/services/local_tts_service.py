@@ -171,9 +171,23 @@ def _generate_chatterbox(
             _CHATTERBOX_CACHE[cache_key] = model
 
     wav = model.generate(text, **kwargs)
+    wav_np = wav.squeeze().detach().cpu().numpy()
+    # Trim leading/trailing silence (prevents 20s silent tail on Bangla 888k)
+    try:
+        import numpy as _np
+        abs_w = _np.abs(wav_np)
+        thresh = max(0.008, float(_np.max(abs_w)) * 0.025) if abs_w.size else 0.01
+        idx = _np.where(abs_w > thresh)[0]
+        if idx.size > 0:
+            pad = int(model.sr * 0.15)
+            s_i = max(0, int(idx[0]) - pad)
+            e_i = min(wav_np.shape[0], int(idx[-1]) + pad)
+            wav_np = wav_np[s_i:e_i]
+    except Exception:
+        pass
     out_wav = output_path.with_suffix(".wav")
     import soundfile as sf
-    sf.write(str(out_wav), wav.squeeze().detach().cpu().numpy(), model.sr)
+    sf.write(str(out_wav), wav_np, model.sr)
     return out_wav
 
 
