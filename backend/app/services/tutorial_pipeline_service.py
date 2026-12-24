@@ -265,9 +265,10 @@ async def _analyze_video_with_gemini(
     mime = "video/webm" if ext == ".webm" else ("video/quicktime" if ext == ".mov" else "video/mp4")
     b64 = base64.b64encode(video_path.read_bytes()).decode("ascii")
     lang_pref = (
-        "Unicode Bangla (বাংলা) keeping English UI/SaaS terms (Dashboard, + Add Worker, Registration, Settings, Filter, Search, Submit, Save) in English script"
+        "CRITICAL: Write ALL 'title', 'callout', and 'narration' in natural conversational Unicode Bangla (বাংলা), "
+        "keeping ONLY English UI button/menu names (e.g. Dashboard, + Add Worker, Registration, Settings, Filter, Search, Submit, Save) in English script. NEVER write pure English sentences for narration."
         if language == "bn"
-        else ("auto-detect: if spoken in Bangla use natural Unicode Bangla + English UI terms; if English use clear English" if language == "auto" else "clear SaaS tutorial English")
+        else ("auto-detect: if the speaker speaks Bangla, you MUST write 'language':'bn' and write ALL 'title', 'callout', and 'narration' in natural Unicode Bangla (বাংলা) keeping English UI terms in English script; if spoken in English, write clear English" if language == "auto" else "clear SaaS tutorial English")
     )
     prompt = (
         f"Analyze this {total_dur:.1f}-second SaaS screen recording for '{product_name}'. "
@@ -276,10 +277,10 @@ async def _analyze_video_with_gemini(
         "Return ONLY valid JSON with:\n"
         "1) 'language': 'bn' or 'en'\n"
         "2) 'cues': accurate transcript cues [{'start': 0.0, 'end': 4.5, 'text': '...'}]\n"
-        "3) 'steps': 3 to 7 sequential tutorial steps covering the video [{'start': 0.0, 'end': 8.0, 'title': 'max 6 words', "
+        "3) 'steps': 2 to 7 sequential tutorial steps covering the video [{'start': 0.0, 'end': 8.0, 'title': 'max 6 words', "
         "'callout': 'max 4 words for UI element', 'narration': '2-3 clear, well-explained tutorial sentences describing what is shown and what the user clicks', "
         "'box': [x_pct, y_pct, w_pct, h_pct]}]\n"
-        "where 'box' is 0..100 percentage coordinates (top-left x_pct, y_pct, width w_pct, height h_pct) of the exact UI button, card, or form area focused in that step."
+        "For 'box': give tight 0..100 percentage coordinates (top-left x_pct, y_pct, width w_pct, height h_pct) around the exact UI button/area clicked (for a top-right button like '+ Add Worker', w_pct is ~6-10 and h_pct is ~4-6; set 'box': null for general overview steps)."
     )
     mdl = model if model.startswith("gemini-") else "gemini-2.5-flash"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent?key={api_key}"
@@ -521,38 +522,36 @@ async def build_saas_tutorial_project(
         # Animated Annotation (mapped to exact UI box inside Browser frame) + Live Cursor Click
         if add_annotations:
             box = stp.get("box")
-            if isinstance(box, list) and len(box) == 4:
+            has_box = isinstance(box, list) and len(box) == 4
+            if has_box:
                 bx, by, bw, bh = [float(v) for v in box]
                 # Browser video frame sits at x=[280..1640], y=[207..915] (below 32px header)
                 ax = round(280.0 + ((bx + bw * 0.5) / 100.0) * 1360.0)
                 ay = round(207.0 + ((by + bh * 0.5) / 100.0) * 708.0)
-                aw = round(max(170.0, min(560.0, (bw / 100.0) * 1360.0 + 36.0)))
-                ah = round(max(68.0, min(260.0, (bh / 100.0) * 708.0 + 28.0)))
-            else:
-                ax, ay = ANNOT_POS[idx % len(ANNOT_POS)]
-                aw, ah = 380, 140
-            ax = max(220, min(1700, ax))
-            ay = max(220, min(840, ay))
-            pill_y = ay + int(ah * 0.5) + 46 if ay < 340 else ay - int(ah * 0.5) - 46
+                aw = round(max(115.0, min(560.0, (bw / 100.0) * 1360.0 + 26.0)))
+                ah = round(max(46.0, min(260.0, (bh / 100.0) * 708.0 + 18.0)))
+                ax = max(220, min(1700, ax))
+                ay = max(220, min(860, ay))
+                pill_y = ay + int(ah * 0.5) + 44 if ay < 350 else ay - int(ah * 0.5) - 44
 
-            db.add(Layer(
-                scene_id=sc.id, name="Highlight Area", layer_type="highlight_box", content="",
-                x=ax, y=ay, width=aw, height=ah, start_time=0.8, end_time=max(1.5, scene_dur - 0.5), z_index=7,
-                style_json=json.dumps({"borderColor": acc_hex, "borderWidth": 4, "borderRadius": 16, "fill": acc_hex, "fillOpacity": 0.1, "glow": True}),
-                animation_json=json.dumps({"entrance": {"preset": "drawOn", "duration": 0.65, "delay": 0.0}, "emphasis": {"preset": "pulse", "intensity": 0.45}}),
-            ))
-            db.add(Layer(
-                scene_id=sc.id, name="Callout Pill", layer_type="text", content=stp["callout"],
-                x=max(260, min(1660, ax)), y=pill_y, width=390, height=54, start_time=1.0, end_time=max(1.6, scene_dur - 0.5), z_index=8,
-                style_json=json.dumps({"fontFamily": font_fam, "fontSize": 22, "fontWeight": 700, "color": "#ffffff", "backgroundColor": acc_hex, "borderRadius": 14, "padding": 10, "shadow": f"0 12px 28px {acc_hex}55"}),
-                animation_json=json.dumps({"entrance": {"preset": "morphIn", "duration": 0.45, "delay": 0.0}}),
-            ))
-            db.add(Layer(
-                scene_id=sc.id, name="UI Click Cursor", layer_type="saas_widget", content="",
-                x=ax, y=ay, width=120, height=120, start_time=0.9, end_time=min(scene_dur, 3.2), z_index=9,
-                style_json=json.dumps({"widgetType": "cursor_click", "clickTime": 0.95, "startOffsetX": -110, "startOffsetY": 70}),
-                animation_json=json.dumps({"entrance": {"preset": "fadeIn", "duration": 0.2}}),
-            ))
+                db.add(Layer(
+                    scene_id=sc.id, name="Highlight Area", layer_type="highlight_box", content="",
+                    x=ax, y=ay, width=aw, height=ah, start_time=0.8, end_time=max(1.5, scene_dur - 0.5), z_index=7,
+                    style_json=json.dumps({"borderColor": acc_hex, "borderWidth": 4, "borderRadius": 14, "fill": acc_hex, "fillOpacity": 0.1, "glow": True}),
+                    animation_json=json.dumps({"entrance": {"preset": "drawOn", "duration": 0.65, "delay": 0.0}, "emphasis": {"preset": "pulse", "intensity": 0.45}}),
+                ))
+                db.add(Layer(
+                    scene_id=sc.id, name="Callout Pill", layer_type="text", content=stp["callout"],
+                    x=max(260, min(1620, ax)), y=pill_y, width=360, height=52, start_time=1.0, end_time=max(1.6, scene_dur - 0.5), z_index=8,
+                    style_json=json.dumps({"fontFamily": font_fam, "fontSize": 21, "fontWeight": 700, "color": "#ffffff", "backgroundColor": acc_hex, "borderRadius": 14, "padding": 10, "shadow": f"0 12px 28px {acc_hex}55"}),
+                    animation_json=json.dumps({"entrance": {"preset": "morphIn", "duration": 0.45, "delay": 0.0}}),
+                ))
+                db.add(Layer(
+                    scene_id=sc.id, name="UI Click Cursor", layer_type="saas_widget", content="",
+                    x=ax, y=ay, width=120, height=120, start_time=0.9, end_time=min(scene_dur, 3.2), z_index=9,
+                    style_json=json.dumps({"widgetType": "cursor_click", "clickTime": 0.95, "startOffsetX": -110, "startOffsetY": 70}),
+                    animation_json=json.dumps({"entrance": {"preset": "fadeIn", "duration": 0.2}}),
+                ))
 
         if vo_asset:
             db.add(AudioTrack(
