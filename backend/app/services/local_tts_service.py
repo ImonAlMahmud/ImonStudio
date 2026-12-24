@@ -116,6 +116,11 @@ def _generate_chatterbox(
         kwargs["audio_prompt_path"] = audio_prompt_path
 
     if use_bn:
+        kwargs["temperature"] = 0.3
+        kwargs["repetition_penalty"] = 1.2
+        clean_t = text.strip()
+        if clean_t and clean_t[-1] not in (".", "!", "?", "।"):
+            text = clean_t + "."
         cache_key = f"bn888k:{device}"
         model = _CHATTERBOX_CACHE.get(cache_key)
         if model is None:
