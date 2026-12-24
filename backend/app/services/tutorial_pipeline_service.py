@@ -89,7 +89,17 @@ def transcribe_video_to_cues(
             _WHISPER_CACHE[model_size] = model
 
         lang_arg = None if language in ("", "auto") else language
-        segments, info = model.transcribe(str(wav_path), language=lang_arg, vad_filter=True)
+        bilingual_prompt = (
+            "এই SaaS tutorial-এ আমরা Dashboard, Login, Settings, Button, Menu, Filter, Search, Export, Upload, Save, API এবং Email OTP অপশনগুলো দেখব।"
+            if lang_arg in ("bn", None)
+            else None
+        )
+        segments, info = model.transcribe(
+            str(wav_path),
+            language=lang_arg,
+            initial_prompt=bilingual_prompt,
+            vad_filter=True,
+        )
         cues = []
         for seg in segments:
             txt = (seg.text or "").strip()
@@ -189,7 +199,12 @@ async def _polish_steps_with_ai_if_configured(
     api_key = get_ai_api_key(provider)
     if not api_key or not steps:
         return steps
-    lang_label = "natural, clear, easy-to-understand Unicode Bangla (বাংলা)" if lang == "bn" else "clear, friendly SaaS tutorial English"
+    lang_label = (
+        "natural conversational Unicode Bangla (বাংলা) mixed with English technical/UI words kept in English script "
+        "(e.g., Dashboard, Login, Settings, Button, Filter, Export, API, Email OTP — never transliterate English words into Bangla)"
+        if lang == "bn"
+        else "clear, friendly SaaS tutorial English"
+    )
     compact = [
         {"i": i, "dur": round(s["end"] - s["start"], 1), "text": s["narration"][:240]}
         for i, s in enumerate(steps)
@@ -298,7 +313,7 @@ async def build_saas_tutorial_project(
         if dark
         else "0 2px 4px rgba(15,23,42,0.05), 0 18px 40px rgba(13,148,136,0.14)"
     )
-    font_fam = "'Kalpurush', 'Nirmala UI', 'Noto Sans Bengali', sans-serif" if lang == "bn" else "'Plus Jakarta Sans', 'Inter', sans-serif"
+    font_fam = "'Kalpurush', 'Nirmala UI', 'Plus Jakarta Sans', 'Inter', sans-serif" if lang == "bn" else "'Plus Jakarta Sans', 'Inter', sans-serif"
     eff_voice = voice_id.strip() or ("bn-BD-PradeepNeural" if lang == "bn" else "en-IN-PrabhatNeural")
 
     sub_style = json.dumps({
