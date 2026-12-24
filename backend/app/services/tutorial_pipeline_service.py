@@ -88,6 +88,11 @@ def transcribe_video_to_cues(
             model = WhisperModel(model_size, device="cpu", compute_type="int8", download_root=str(cache_dir))
             _WHISPER_CACHE[model_size] = model
 
+        import soundfile as sf
+        audio_np, _sr = sf.read(str(wav_path), dtype="float32")
+        if audio_np.ndim > 1:
+            audio_np = audio_np.mean(axis=1).astype("float32")
+
         lang_arg = None if language in ("", "auto") else language
         bilingual_prompt = (
             "এই SaaS tutorial-এ আমরা Dashboard, Login, Settings, Button, Menu, Filter, Search, Export, Upload, Save, API এবং Email OTP অপশনগুলো দেখব।"
@@ -95,7 +100,7 @@ def transcribe_video_to_cues(
             else None
         )
         segments, info = model.transcribe(
-            str(wav_path),
+            audio_np,
             language=lang_arg,
             initial_prompt=bilingual_prompt,
             vad_filter=True,
