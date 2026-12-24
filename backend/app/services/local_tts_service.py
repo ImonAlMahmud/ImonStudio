@@ -94,6 +94,8 @@ def _generate_chatterbox(
     hf_cache = STORAGE_DIR / "hf_cache"
     hf_cache.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("HF_HOME", str(hf_cache))
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
     import torch
     import perth
@@ -114,13 +116,47 @@ def _generate_chatterbox(
         kwargs["audio_prompt_path"] = audio_prompt_path
 
     if use_bn:
-        cache_key = f"mtl:{device}"
+        cache_key = f"bn888k:{device}"
         model = _CHATTERBOX_CACHE.get(cache_key)
         if model is None:
-            from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-            model = ChatterboxMultilingualTTS.from_pretrained(device=device)
+            bn_dir = hf_cache / "bangla_chatterbox"
+            bn_weights = bn_dir / "t3_bangla_888k.safetensors"
+            bn_tok = bn_dir / "tokenizer.json"
+            snap_dir = hf_cache / "hub" / "models--ResembleAI--chatterbox" / "snapshots" / "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18"
+            if not bn_weights.is_file() or not bn_tok.is_file():
+                raise RuntimeError(
+                    "Bangla Chatterbox weights not found. Run DOWNLOAD_CHATTERBOX_BANGLA.bat once to download "
+                    "t3_bangla_888k.safetensors (2.06 GB), or use Edge TTS (Pradeep/Nabanita) for instant Bangla voice."
+                )
+            import json as _json
+            from safetensors.torch import load_file
+            from chatterbox.tts import ChatterboxTTS, Conditionals, T3, S3Gen, VoiceEncoder, EnTokenizer
+            from chatterbox.models.t3.modules.t3_config import T3Config
+
+            ve = VoiceEncoder()
+            ve.load_state_dict(torch.load(snap_dir / "ve.pt", map_location="cpu", weights_only=True))
+            ve.to(device).eval()
+
+            s3gen = S3Gen()
+            s3gen.load_state_dict(torch.load(snap_dir / "s3gen.pt", map_location="cpu", weights_only=True), strict=False)
+            s3gen.to(device).eval()
+
+            conds = Conditionals.load(snap_dir / "conds.pt", map_location=device).to(device) if (snap_dir / "conds.pt").is_file() else None
+            tok_data = _json.loads(bn_tok.read_text(encoding="utf-8"))
+            vocab_size = len(tok_data.get("model", {}).get("vocab", {})) or 4240
+
+            t3_cfg = T3Config()
+            t3_cfg.text_tokens_dict_size = vocab_size
+            new_t3 = T3(hp=t3_cfg)
+            sd = load_file(str(bn_weights), device="cpu")
+            if any(k.startswith("t3.") for k in sd):
+                sd = {k[len("t3."):]: v for k, v in sd.items() if k.startswith("t3.")}
+            new_t3.load_state_dict(sd, strict=True)
+            new_t3.to(device).eval()
+
+            tok = EnTokenizer(str(bn_tok))
+            model = ChatterboxTTS(t3=new_t3, s3gen=s3gen, ve=ve, tokenizer=tok, device=device, conds=conds)
             _CHATTERBOX_CACHE[cache_key] = model
-        kwargs["language_id"] = "bn"
     else:
         cache_key = f"en:{device}"
         model = _CHATTERBOX_CACHE.get(cache_key)
