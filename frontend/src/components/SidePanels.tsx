@@ -420,49 +420,13 @@ export const AudioPanel: React.FC<{
               <code>backend\.venv\Scripts\{activeLocal.install_hint}</code>
             </div>
           )}
-          {activeLocal && activeLocal.voices.length > 0 && localEngine !== "chatterbox" && (
+          {activeLocal && activeLocal.voices.length > 0 && (
             <div className="ed-field">
               <label>Voice</label>
               <select className="ed-select" value={localVoice} onChange={(e) => setLocalVoice(e.target.value)}>
                 {activeLocal.voices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>
             </div>
-          )}
-          {localEngine === "chatterbox" && (
-            <>
-              <div className="ed-field-row">
-                <div className="ed-field">
-                  <label>Exaggeration ({exaggeration.toFixed(2)})</label>
-                  <input className="ed-input" type="range" min={0} max={1} step={0.05} value={exaggeration} onChange={(e) => setExaggeration(Number(e.target.value))} />
-                </div>
-                <div className="ed-field">
-                  <label>CFG Weight ({cfgWeight.toFixed(2)})</label>
-                  <input className="ed-input" type="range" min={0} max={1} step={0.05} value={cfgWeight} onChange={(e) => setCfgWeight(Number(e.target.value))} />
-                </div>
-              </div>
-              {clonedVoices.length > 0 && (
-                <div className="ed-field">
-                  <label>Saved Cloned Voice</label>
-                  <select className="ed-select" value={clonedVoiceId} onChange={(e) => setClonedVoiceId(e.target.value)}>
-                    <option value="">None (use default or project audio)</option>
-                    {clonedVoices.map((cv) => (
-                      <option key={cv.id} value={cv.id}>
-                        {cv.name} ({cv.language.toUpperCase()})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {audioAssets.length > 0 && !clonedVoiceId && (
-                <div className="ed-field">
-                  <label>Clone Reference Audio (optional)</label>
-                  <select className="ed-select" value={promptAssetId} onChange={(e) => setPromptAssetId(e.target.value)}>
-                    <option value="">Default Voice</option>
-                    {audioAssets.map((a) => <option key={a.id} value={a.id}>{a.display_name || a.original_filename}</option>)}
-                  </select>
-                </div>
-              )}
-            </>
           )}
           <div className="ed-field">
             <label>Script</label>

@@ -18,9 +18,6 @@ EDGE_VOICES = [
     {"id": "bn-IN-TanishaaNeural", "name": "Bangla (IN) — Tanishaa (Female)", "lang": "bn"},
 ]
 
-_CHATTERBOX_CACHE: dict[str, Any] = {}
-
-
 def _is_bangla_text(text: str) -> bool:
     return any("\u0980" <= ch <= "\u09ff" for ch in (text or ""))
 
@@ -30,7 +27,6 @@ def _has_pkg(name: str) -> bool:
 
 
 def get_local_tts_status() -> dict[str, Any]:
-    chatterbox_ok = _has_pkg("chatterbox")
     edge_ok = _has_pkg("edge_tts")
     pyttsx3_ok = _has_pkg("pyttsx3")
 
@@ -47,22 +43,11 @@ def get_local_tts_status() -> dict[str, Any]:
     return {
         "engines": [
             {
-                "id": "chatterbox",
-                "name": "Chatterbox TTS (Resemble AI Local)",
-                "installed": chatterbox_ok,
-                "install_hint": "pip install chatterbox-tts",
-                "description": "Expressive neural local TTS with zero-shot voice cloning (English + Bangla Multilingual) & emotion exaggeration.",
-                "voices": [
-                    {"id": "default", "name": "Chatterbox English (Zero-Shot Clone)", "lang": "en"},
-                    {"id": "multilingual-bn", "name": "Chatterbox Multilingual — Bangla (Zero-Shot Clone)", "lang": "bn"},
-                ],
-            },
-            {
                 "id": "edge_tts",
                 "name": "Edge TTS (Python, Free & Multilingual)",
                 "installed": edge_ok,
                 "install_hint": "pip install edge-tts",
-                "description": "Fast, high-quality voices including Bangla (bn-BD) and English. No API key required.",
+                "description": "Fast, high-quality voices including Bangla (bn-BD) and Indian/US English. No API key required.",
                 "voices": EDGE_VOICES,
             },
             {
@@ -241,13 +226,11 @@ async def generate_local_speech(
     language: str = "auto",
 ) -> Path:
     eng = engine.lower().strip()
-    if eng == "chatterbox":
-        lang = "bn" if (voice == "multilingual-bn" or language == "bn") else language
-        return await asyncio.to_thread(
-            _generate_chatterbox, text, output_base, exaggeration, cfg_weight, audio_prompt_path, lang
-        )
-    if eng == "edge_tts":
-        return await _generate_edge_tts(text, output_base, voice, rate)
+    if eng in ("edge_tts", "chatterbox"):
+        eff_voice = voice
+        if eng == "chatterbox" or not eff_voice or eff_voice in ("default", "multilingual-bn"):
+            eff_voice = "bn-BD-PradeepNeural" if (language == "bn" or _is_bangla_text(text)) else "en-IN-PrabhatNeural"
+        return await _generate_edge_tts(text, output_base, eff_voice, rate)
     if eng == "pyttsx3":
         return await asyncio.to_thread(_generate_pyttsx3, text, output_base, voice)
     raise ValueError(f"Unsupported local TTS engine: {engine}")

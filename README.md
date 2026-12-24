@@ -27,7 +27,7 @@ Most video tools force you into cloud subscriptions, watermarks, or heavy GPU re
 - **100% Original, Royalty-Free Audio Suite**:
   - **152 Procedural SFX** (`whoosh`, `pop`, `click`, `sparkle`, `chime`, `impact`, `type_key`) tailored for Light & Dark looks.
   - **Procedural BGM Synthesizer** (`Airy Corporate`, `Cinematic Pulse`, `Upbeat Tech`, `Calm Tutorial`, `Emotional`) with exact-length endings and FFmpeg **auto-ducking** under voiceovers.
-  - **Multilingual Voiceover & Cloning**: Edge TTS (including Indian English & Bangla Male/Female voices), ElevenLabs integration, and Chatterbox Multilingual (`en` + `bn`) zero-shot cloning support.
+  - **Multilingual Voiceover**: Fast, zero-GPU Edge TTS (including Bangla `bn-BD` and Indian/US English Male & Female voices), offline SAPI5 fallback, plus ElevenLabs API + `.srt` import.
 
 ---
 

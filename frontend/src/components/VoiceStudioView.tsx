@@ -147,7 +147,7 @@ export const VoiceStudioView: React.FC = () => {
     <div>
       <div className="pageHead">
         <div>
-          <div className="eyebrow">CHATTERBOX TTS · VOICE LIBRARY</div>
+          <div className="eyebrow">STUDIO VOICE LIBRARY · SAMPLES</div>
           <h1>Voice Cloning Studio</h1>
           <p>Clone and save reusable voices from sample audio or direct microphone recording with multi-emotion calibration scripts.</p>
         </div>
@@ -283,7 +283,7 @@ export const VoiceStudioView: React.FC = () => {
                 </div>
                 <audio controls src={clonedVoiceSampleUrl(v.id)} style={{ width: "100%", height: 32 }} />
                 <div style={{ fontSize: 10, color: "#059669", display: "flex", alignItems: "center", gap: 4 }}>
-                  <CheckCircle2 size={12} /> Ready in Editor → Audio → Chatterbox TTS
+                  <CheckCircle2 size={12} /> Saved in Studio Voice Library TTS
                 </div>
               </div>
             ))
