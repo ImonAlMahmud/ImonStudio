@@ -188,8 +188,13 @@ async def _generate_edge_tts(
         )
     import edge_tts
 
+    eff_voice = voice or "en-US-AriaNeural"
+    if _is_bangla_text(text) and not eff_voice.startswith("bn-"):
+        is_fem = any(k in eff_voice.lower() for k in ("neerja", "nabanita", "tanishaa", "aria", "jenny", "female"))
+        eff_voice = "bn-BD-NabanitaNeural" if is_fem else "bn-BD-PradeepNeural"
+
     out_mp3 = output_path.with_suffix(".mp3")
-    communicate = edge_tts.Communicate(text=text, voice=voice or "en-US-AriaNeural", rate=rate or "+0%")
+    communicate = edge_tts.Communicate(text=text, voice=eff_voice, rate=rate or "+0%")
     await communicate.save(str(out_mp3))
     return out_mp3
 

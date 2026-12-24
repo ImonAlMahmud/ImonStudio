@@ -357,10 +357,14 @@ async def build_saas_tutorial_project(
         vo_dur = clip_dur
         if voice_mode == "generate" and stp["narration"].strip():
             try:
+                step_voice = eff_voice
+                if any("\u0980" <= ch <= "\u09ff" for ch in stp["narration"]) and not step_voice.startswith("bn-"):
+                    is_fem = any(k in step_voice.lower() for k in ("neerja", "nabanita", "tanishaa"))
+                    step_voice = "bn-BD-NabanitaNeural" if is_fem else "bn-BD-PradeepNeural"
                 out_vo = await generate_local_speech(
                     engine="edge_tts", text=stp["narration"],
                     output_base=assets_dir / f"vo_step_{idx+1}_{uuid.uuid4().hex[:6]}",
-                    voice=eff_voice, rate="+2%",
+                    voice=step_voice, rate="+2%",
                 )
                 vo_dur = probe_media(out_vo).get("duration_seconds") or clip_dur
                 vo_asset = Asset(
@@ -479,7 +483,7 @@ async def build_saas_tutorial_project(
             db.add(AudioTrack(
                 project_id=p.id, asset_id=ba.id, name="BGM · Calm Tutorial (Auto-Duck)",
                 track_type="music", start_time=0.0, duration=round(bgm_dur, 2),
-                volume=0.4, fade_in=0.8, fade_out=1.8, ducking_enabled=True, ducking_level=0.25,
+                volume=0.14, fade_in=0.8, fade_out=1.8, ducking_enabled=True, ducking_level=0.15,
             ))
         except Exception:
             pass
