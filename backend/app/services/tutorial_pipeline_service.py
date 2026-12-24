@@ -185,20 +185,26 @@ async def _polish_steps_with_ai_if_configured(
     cf_acc: str,
     oc_url: str,
 ) -> list[dict[str, Any]]:
-    """Tiny-token AI Director pass to make step titles & callouts crisp (optional)."""
+    """AI Director pass to rewrite raw transcript into clear, easy-to-follow SaaS tutorial narration + titles & callouts."""
     api_key = get_ai_api_key(provider)
     if not api_key or not steps:
         return steps
-    lang_label = "Unicode Bangla (বাংলা)" if lang == "bn" else "concise English"
-    compact = [{"i": i, "text": s["narration"][:180]} for i, s in enumerate(steps)]
+    lang_label = "natural, clear, easy-to-understand Unicode Bangla (বাংলা)" if lang == "bn" else "clear, friendly SaaS tutorial English"
+    compact = [
+        {"i": i, "dur": round(s["end"] - s["start"], 1), "text": s["narration"][:240]}
+        for i, s in enumerate(steps)
+    ]
     try:
         raw = await ai_director_service._call_provider(
             provider=provider,
             model=model,
             system_prompt=(
-                f"You are a SaaS Tutorial Director. For each step, write a short punchy title (max 5 words) "
-                f"and annotation callout (max 4 words) in {lang_label}. "
-                'Return ONLY JSON array: [{"i":0,"title":"...","callout":"..."}]'
+                f"You are a senior SaaS Tutorial Director. Given raw screen-recording transcript steps for '{product_name}', "
+                f"rewrite each step in {lang_label} so viewers easily understand the feature & click actions: "
+                "1) 'title': punchy step heading (max 5 words), "
+                "2) 'callout': crisp UI annotation label (max 4 words), "
+                "3) 'narration': smooth, polished tutorial voiceover script fitting roughly 'dur' seconds (keep all facts accurate). "
+                'Return ONLY JSON array: [{"i":0,"title":"...","callout":"...","narration":"..."}]'
             ),
             user_prompt=f"Product: {product_name}\nSteps:\n{json.dumps(compact, ensure_ascii=False)}",
             api_key=api_key,
@@ -215,6 +221,8 @@ async def _polish_steps_with_ai_if_configured(
                         steps[idx]["title"] = str(item["title"])[:60]
                     if item.get("callout"):
                         steps[idx]["callout"] = str(item["callout"])[:48]
+                    if item.get("narration") and str(item["narration"]).strip():
+                        steps[idx]["narration"] = str(item["narration"]).strip()
     except Exception:
         pass
     return steps
@@ -290,7 +298,7 @@ async def build_saas_tutorial_project(
         if dark
         else "0 2px 4px rgba(15,23,42,0.05), 0 18px 40px rgba(13,148,136,0.14)"
     )
-    font_fam = "'Hind Siliguri', 'Noto Sans Bengali', sans-serif" if lang == "bn" else "'Plus Jakarta Sans', 'Inter', sans-serif"
+    font_fam = "'Kalpurush', 'Nirmala UI', 'Noto Sans Bengali', sans-serif" if lang == "bn" else "'Plus Jakarta Sans', 'Inter', sans-serif"
     eff_voice = voice_id.strip() or ("bn-BD-PradeepNeural" if lang == "bn" else "en-IN-PrabhatNeural")
 
     sub_style = json.dumps({
@@ -363,27 +371,31 @@ async def build_saas_tutorial_project(
         db.add(sc)
         db.flush()
 
-        # Step Badge + Unicode Title
+        # Step Badge + Unicode Title (kinetic word-by-word + morphIn)
         db.add(Layer(
             scene_id=sc.id, name="Step Badge", layer_type="text", content=step_label,
             x=260, y=92, width=210, height=50, start_time=0.05, end_time=scene_dur, z_index=6,
             style_json=json.dumps({"fontFamily": font_fam, "fontSize": 22, "fontWeight": 800, "color": "#ffffff", "backgroundColor": acc_hex, "borderRadius": 25, "padding": 10}),
-            animation_json=json.dumps({"entrance": {"preset": "popIn", "duration": 0.5, "delay": 0.05}}),
+            animation_json=json.dumps({"entrance": {"preset": "morphIn", "duration": 0.5, "delay": 0.05}}),
         ))
         db.add(Layer(
             scene_id=sc.id, name="Step Title", layer_type="text", content=stp["title"],
             x=1040, y=92, width=1240, height=74, start_time=0.1, end_time=scene_dur, z_index=5,
-            style_json=json.dumps({"fontFamily": font_fam, "fontSize": 50, "fontWeight": 800, "color": txt_col, "textAlign": "left", "letterSpacing": -1.5}),
+            style_json=json.dumps({"fontFamily": font_fam, "fontSize": 50, "fontWeight": 800, "color": txt_col, "textAlign": "left", "letterSpacing": -1.5, "kineticWords": True}),
             animation_json=json.dumps({"entrance": {"preset": "slideUp", "duration": 0.55, "delay": 0.1}}),
         ))
 
-        # Browser-Framed Screen Recording Clip + SaaS Zoom Keyframes
+        # Browser-Framed Screen Recording Clip + 3D Tilt Angle + SaaS Zoom Keyframes
         if clip_asset:
+            tilt_dir = "left" if idx % 2 == 0 else "right"
             v_lyr = Layer(
                 scene_id=sc.id, asset_id=clip_asset.id, name=f"Screen Clip {idx+1}", layer_type="screen_recording",
                 x=960, y=545, width=1360, height=740, start_time=0.0, end_time=scene_dur, z_index=2,
                 style_json=json.dumps({"deviceFrame": "browser", "frameTitle": f"{title_base} — {step_label}", "borderRadius": 18, "shadow": shadow}),
-                animation_json=json.dumps({"entrance": {"preset": "zoomIn", "duration": 0.55, "delay": 0.0}}),
+                animation_json=json.dumps({
+                    "entrance": {"preset": "angleZoomIn", "duration": 0.65, "delay": 0.0, "direction": tilt_dir, "intensity": 0.9},
+                    "advanced": {"preset": "angleZoom", "direction": tilt_dir, "intensity": 0.5} if add_zoom else {"preset": "none"},
+                }),
             )
             db.add(v_lyr)
             db.flush()
