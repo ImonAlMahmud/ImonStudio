@@ -15,6 +15,7 @@ Upload raw screen recording (.mp4/.webm/.mov) ->
 """
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import re
@@ -24,6 +25,7 @@ import wave
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
 from sqlalchemy.orm import Session
 
@@ -248,6 +250,61 @@ async def _polish_steps_with_ai_if_configured(
     return steps
 
 
+async def _analyze_video_with_gemini(
+    video_path: Path,
+    total_dur: float,
+    product_name: str,
+    language: str,
+    model: str = "gemini-2.5-flash",
+) -> dict[str, Any] | None:
+    """Use Gemini multimodal (audio + video) to transcribe Banglish/English, write an explained script, and locate exact UI boxes."""
+    api_key = get_ai_api_key("gemini")
+    if not api_key or not video_path.is_file() or video_path.stat().st_size > 18 * 1024 * 1024:
+        return None
+    ext = video_path.suffix.lower()
+    mime = "video/webm" if ext == ".webm" else ("video/quicktime" if ext == ".mov" else "video/mp4")
+    b64 = base64.b64encode(video_path.read_bytes()).decode("ascii")
+    lang_pref = (
+        "Unicode Bangla (বাংলা) keeping English UI/SaaS terms (Dashboard, + Add Worker, Registration, Settings, Filter, Search, Submit, Save) in English script"
+        if language == "bn"
+        else ("auto-detect: if spoken in Bangla use natural Unicode Bangla + English UI terms; if English use clear English" if language == "auto" else "clear SaaS tutorial English")
+    )
+    prompt = (
+        f"Analyze this {total_dur:.1f}-second SaaS screen recording for '{product_name}'. "
+        f"Listen to the voiceover and watch every UI screen, button, and click carefully.\n"
+        f"Language instruction: {lang_pref}.\n"
+        "Return ONLY valid JSON with:\n"
+        "1) 'language': 'bn' or 'en'\n"
+        "2) 'cues': accurate transcript cues [{'start': 0.0, 'end': 4.5, 'text': '...'}]\n"
+        "3) 'steps': 3 to 7 sequential tutorial steps covering the video [{'start': 0.0, 'end': 8.0, 'title': 'max 6 words', "
+        "'callout': 'max 4 words for UI element', 'narration': '2-3 clear, well-explained tutorial sentences describing what is shown and what the user clicks', "
+        "'box': [x_pct, y_pct, w_pct, h_pct]}]\n"
+        "where 'box' is 0..100 percentage coordinates (top-left x_pct, y_pct, width w_pct, height h_pct) of the exact UI button, card, or form area focused in that step."
+    )
+    mdl = model if model.startswith("gemini-") else "gemini-2.5-flash"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent?key={api_key}"
+    payload = {
+        "contents": [{"parts": [{"inline_data": {"mime_type": mime, "data": b64}}, {"text": prompt}]}],
+        "generationConfig": {"temperature": 0.25, "responseMimeType": "application/json"},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(url, json=payload)
+            if resp.status_code != 200:
+                return None
+            data = resp.json()
+        txt = data["candidates"][0]["content"]["parts"][0]["text"]
+        m = re.search(r"\{[\s\S]*\}", txt)
+        if not m:
+            return None
+        parsed = json.loads(m.group(0))
+        if isinstance(parsed.get("steps"), list) and len(parsed["steps"]) > 0:
+            return parsed
+    except Exception:
+        return None
+    return None
+
+
 async def build_saas_tutorial_project(
     db: Session,
     video_path: Path,
@@ -270,20 +327,48 @@ async def build_saas_tutorial_project(
     info = probe_media(video_path)
     total_vid_dur = max(3.0, float(info.get("duration_seconds") or 12.0))
 
-    # 1. Transcribe or parse supplied SRT
-    if srt_text and srt_text.strip():
-        parsed_subs = parse_srt_or_vtt(srt_text)
-        cues = [{"start": s["start_time"], "end": s["end_time"], "text": s["text"]} for s in parsed_subs]
-        detected_lang = "bn" if any("\u0980" <= ch <= "\u09ff" for ch in srt_text) else (language if language != "auto" else "en")
-    else:
-        cues, detected_lang = transcribe_video_to_cues(video_path, language=language)
+    # 1. Try multimodal Gemini video+audio analysis first (unless user supplied custom .srt)
+    cues: list[dict[str, Any]] = []
+    steps: list[dict[str, Any]] = []
+    title_base = project_name.strip() or Path(original_filename).stem.replace("_", " ").replace("-", " ").title()
+    detected_lang = language if language in ("en", "bn") else "en"
+
+    if not (srt_text and srt_text.strip()):
+        gm = await _analyze_video_with_gemini(video_path, total_vid_dur, title_base, language, ai_model)
+        if gm:
+            detected_lang = "bn" if gm.get("language") == "bn" else "en"
+            cues = [
+                {"start": float(c.get("start", 0)), "end": float(c.get("end", 2)), "text": str(c.get("text", "")).strip()}
+                for c in (gm.get("cues") or [])
+                if str(c.get("text", "")).strip()
+            ]
+            for stp in gm.get("steps") or []:
+                s_t = max(0.0, float(stp.get("start", 0)))
+                e_t = min(total_vid_dur, max(s_t + 2.0, float(stp.get("end", s_t + 6.0))))
+                box = stp.get("box") if isinstance(stp.get("box"), list) and len(stp.get("box")) == 4 else None
+                steps.append({
+                    "start": s_t,
+                    "end": e_t,
+                    "title": str(stp.get("title") or "Walkthrough")[:64],
+                    "callout": str(stp.get("callout") or "Key Action")[:48],
+                    "narration": str(stp.get("narration") or "").strip(),
+                    "box": box,
+                })
+
+    if not steps:
+        if srt_text and srt_text.strip():
+            parsed_subs = parse_srt_or_vtt(srt_text)
+            cues = [{"start": s["start_time"], "end": s["end_time"], "text": s["text"]} for s in parsed_subs]
+            detected_lang = "bn" if any("\u0980" <= ch <= "\u09ff" for ch in srt_text) else (language if language != "auto" else "en")
+        else:
+            cues, detected_lang = transcribe_video_to_cues(video_path, language=language)
 
     lang = "bn" if (language == "bn" or (language == "auto" and detected_lang == "bn")) else "en"
     srt_output = build_srt_text(cues) if cues else ""
 
-    steps = _group_cues_into_steps(cues, total_vid_dur, lang)
-    title_base = project_name.strip() or Path(original_filename).stem.replace("_", " ").replace("-", " ").title()
-    steps = await _polish_steps_with_ai_if_configured(steps, title_base, lang, ai_provider, ai_model, cf_acc, oc_url)
+    if not steps:
+        steps = _group_cues_into_steps(cues, total_vid_dur, lang)
+        steps = await _polish_steps_with_ai_if_configured(steps, title_base, lang, ai_provider, ai_model, cf_acc, oc_url)
 
     p = Project(
         name=f"{title_base} · Tutorial"[:160],
@@ -433,20 +518,40 @@ async def build_saas_tutorial_project(
                     for ts, val in pts:
                         db.add(Keyframe(layer_id=v_lyr.id, property=prop, timestamp=round(ts, 2), value=float(val), easing="easeInOut"))
 
-        # Animated Annotation (Highlight Box + Callout Pill)
+        # Animated Annotation (mapped to exact UI box inside Browser frame) + Live Cursor Click
         if add_annotations:
-            ax, ay = ANNOT_POS[idx % len(ANNOT_POS)]
+            box = stp.get("box")
+            if isinstance(box, list) and len(box) == 4:
+                bx, by, bw, bh = [float(v) for v in box]
+                # Browser video frame sits at x=[280..1640], y=[207..915] (below 32px header)
+                ax = round(280.0 + ((bx + bw * 0.5) / 100.0) * 1360.0)
+                ay = round(207.0 + ((by + bh * 0.5) / 100.0) * 708.0)
+                aw = round(max(170.0, min(560.0, (bw / 100.0) * 1360.0 + 36.0)))
+                ah = round(max(68.0, min(260.0, (bh / 100.0) * 708.0 + 28.0)))
+            else:
+                ax, ay = ANNOT_POS[idx % len(ANNOT_POS)]
+                aw, ah = 380, 140
+            ax = max(220, min(1700, ax))
+            ay = max(220, min(840, ay))
+            pill_y = ay + int(ah * 0.5) + 46 if ay < 340 else ay - int(ah * 0.5) - 46
+
             db.add(Layer(
                 scene_id=sc.id, name="Highlight Area", layer_type="highlight_box", content="",
-                x=ax, y=ay, width=380, height=140, start_time=0.8, end_time=max(1.5, scene_dur - 0.5), z_index=7,
-                style_json=json.dumps({"borderColor": acc_hex, "borderWidth": 4, "borderRadius": 16, "fill": acc_hex, "fillOpacity": 0.08, "glow": True}),
-                animation_json=json.dumps({"entrance": {"preset": "drawOn", "duration": 0.65, "delay": 0.0}, "emphasis": {"preset": "pulse", "intensity": 0.4}}),
+                x=ax, y=ay, width=aw, height=ah, start_time=0.8, end_time=max(1.5, scene_dur - 0.5), z_index=7,
+                style_json=json.dumps({"borderColor": acc_hex, "borderWidth": 4, "borderRadius": 16, "fill": acc_hex, "fillOpacity": 0.1, "glow": True}),
+                animation_json=json.dumps({"entrance": {"preset": "drawOn", "duration": 0.65, "delay": 0.0}, "emphasis": {"preset": "pulse", "intensity": 0.45}}),
             ))
             db.add(Layer(
                 scene_id=sc.id, name="Callout Pill", layer_type="text", content=stp["callout"],
-                x=ax, y=max(210, ay - 115), width=390, height=54, start_time=1.0, end_time=max(1.6, scene_dur - 0.5), z_index=8,
+                x=max(260, min(1660, ax)), y=pill_y, width=390, height=54, start_time=1.0, end_time=max(1.6, scene_dur - 0.5), z_index=8,
                 style_json=json.dumps({"fontFamily": font_fam, "fontSize": 22, "fontWeight": 700, "color": "#ffffff", "backgroundColor": acc_hex, "borderRadius": 14, "padding": 10, "shadow": f"0 12px 28px {acc_hex}55"}),
-                animation_json=json.dumps({"entrance": {"preset": "popIn", "duration": 0.45, "delay": 0.0}}),
+                animation_json=json.dumps({"entrance": {"preset": "morphIn", "duration": 0.45, "delay": 0.0}}),
+            ))
+            db.add(Layer(
+                scene_id=sc.id, name="UI Click Cursor", layer_type="saas_widget", content="",
+                x=ax, y=ay, width=120, height=120, start_time=0.9, end_time=min(scene_dur, 3.2), z_index=9,
+                style_json=json.dumps({"widgetType": "cursor_click", "clickTime": 0.95, "startOffsetX": -110, "startOffsetY": 70}),
+                animation_json=json.dumps({"entrance": {"preset": "fadeIn", "duration": 0.2}}),
             ))
 
         if vo_asset:
