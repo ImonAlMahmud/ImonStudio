@@ -535,13 +535,13 @@ async def build_saas_tutorial_project(
                 x=960, y=535, width=1280, height=752, start_time=0.0, end_time=scene_dur, z_index=2,
                 style_json=json.dumps({"deviceFrame": "browser", "frameTitle": f"{title_base} — {step_label}", "objectFit": "contain", "borderRadius": 18, "shadow": shadow}),
                 animation_json=json.dumps({
-                    "entrance": {"preset": "angleZoomIn", "duration": 0.65, "delay": 0.0, "direction": tilt_dir, "intensity": 0.9},
-                    "advanced": {"preset": "angleZoom", "direction": tilt_dir, "intensity": 0.5} if add_zoom else {"preset": "none"},
+                    "entrance": {"preset": "angleZoomIn", "duration": 0.65, "delay": 0.0, "direction": tilt_dir, "intensity": 0.85},
+                    "advanced": {"preset": "none"} if add_annotations else ({"preset": "angleZoom", "direction": tilt_dir, "intensity": 0.45} if add_zoom else {"preset": "none"}),
                 }),
             )
             db.add(v_lyr)
             db.flush()
-            if add_zoom:
+            if add_zoom and not add_annotations:
                 t1, t2 = 1.0, 2.2
                 t3, t4 = max(3.0, scene_dur - 1.4), max(3.8, scene_dur - 0.4)
                 for prop, pts in [
@@ -593,11 +593,26 @@ async def build_saas_tutorial_project(
                 volume=1.0, fade_in=0.05, fade_out=0.08, ducking_enabled=False,
             ))
 
-        db.add(SubtitleTrack(
-            project_id=p.id, scene_id=sc.id, text=stp["narration"],
-            start_time=round(offset + 0.15, 2), end_time=round(offset + scene_dur - 0.15, 2),
-            style_json=sub_style, position_order=idx,
-        ))
+        # Create tight timestamped subtitle cues from cues overlapping this step (instead of 1 giant 25s block)
+        step_cues = [
+            c for c in cues
+            if c["end"] > stp["start"] + 0.1 and c["start"] < stp["end"] - 0.1
+        ]
+        if step_cues:
+            for c_i, c in enumerate(step_cues):
+                cs = max(0.0, c["start"] - stp["start"])
+                ce = min(scene_dur - 0.1, max(cs + 1.0, c["end"] - stp["start"]))
+                db.add(SubtitleTrack(
+                    project_id=p.id, scene_id=sc.id, text=c["text"],
+                    start_time=round(offset + cs, 2), end_time=round(offset + ce, 2),
+                    style_json=sub_style, position_order=idx * 20 + c_i,
+                ))
+        else:
+            db.add(SubtitleTrack(
+                project_id=p.id, scene_id=sc.id, text=stp["narration"],
+                start_time=round(offset + 0.15, 2), end_time=round(offset + scene_dur - 0.15, 2),
+                style_json=sub_style, position_order=idx,
+            ))
         created_scenes.append(sc)
         offset += scene_dur
 
