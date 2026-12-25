@@ -14,7 +14,7 @@ export const TutorialBuilderModal: React.FC<Props> = ({ onClose, onCreated }) =>
   const [language, setLanguage] = useState<"auto" | "en" | "bn">("auto");
   const [look, setLook] = useState<"light" | "dark">("light");
   const [accent, setAccent] = useState("teal");
-  const [voiceMode, setVoiceMode] = useState<"generate" | "original">("generate");
+  const [voiceMode, setVoiceMode] = useState<"generate" | "original">("original");
   const [voiceId, setVoiceId] = useState("en-IN-PrabhatNeural");
   const [addAnnotations, setAddAnnotations] = useState(true);
   const [addZoom, setAddZoom] = useState(true);
@@ -114,8 +114,8 @@ export const TutorialBuilderModal: React.FC<Props> = ({ onClose, onCreated }) =>
 
           <label>Voiceover Mode
             <select value={voiceMode} onChange={(e) => setVoiceMode(e.target.value as any)}>
-              <option value="generate">Generate Clean Studio Voiceover</option>
-              <option value="original">Silent Clips (Keep/Add Voice Later)</option>
+              <option value="original">Keep Original Video Voice (Recommended)</option>
+              <option value="generate">Generate Studio AI Voiceover (Edge TTS)</option>
             </select>
           </label>
 

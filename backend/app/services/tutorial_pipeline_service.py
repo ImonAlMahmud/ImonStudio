@@ -178,8 +178,8 @@ def _slice_video_clip(src: Path, dest: Path, start: float, duration: float) -> b
         return False
     cmd = [
         ffmpeg, "-y",
-        "-ss", f"{max(0.0, start):.2f}",
         "-i", str(src),
+        "-ss", f"{max(0.0, start):.2f}",
         "-t", f"{max(0.8, duration):.2f}",
         "-an",
         "-c:v", "libx264",
@@ -191,6 +191,26 @@ def _slice_video_clip(src: Path, dest: Path, start: float, duration: float) -> b
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     return proc.returncode == 0 and dest.is_file() and dest.stat().st_size > 0
+
+
+def _slice_audio_clip(src: Path, dest: Path, start: float, duration: float) -> bool:
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        return False
+    cmd = [
+        ffmpeg, "-y",
+        "-i", str(src),
+        "-ss", f"{max(0.0, start):.2f}",
+        "-t", f"{max(0.8, duration):.2f}",
+        "-vn",
+        "-ac", "2",
+        "-ar", "44100",
+        "-af", "highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11",
+        "-b:a", "192k",
+        str(dest),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    return proc.returncode == 0 and dest.is_file() and dest.stat().st_size > 1000
 
 
 async def _polish_steps_with_ai_if_configured(
@@ -438,10 +458,22 @@ async def build_saas_tutorial_project(
             db.add(clip_asset)
             db.flush()
 
-        # Generate Studio Voiceover if requested
+        # Generate Studio Voiceover OR slice clean original voiceover from uploaded video
         vo_asset: Asset | None = None
         vo_dur = clip_dur
-        if voice_mode == "generate" and stp["narration"].strip():
+        if voice_mode == "original":
+            out_vo = assets_dir / f"orig_vo_step_{idx+1}_{uuid.uuid4().hex[:6]}.mp3"
+            if _slice_audio_clip(video_path, out_vo, stp["start"], clip_dur):
+                vo_dur = probe_media(out_vo).get("duration_seconds") or clip_dur
+                vo_asset = Asset(
+                    project_id=p.id, filename=out_vo.name, original_filename=f"Step_{idx+1}_Original_Voice.mp3",
+                    display_name=f"Step {idx+1} Original Voice", media_type="audio", mime_type="audio/mpeg",
+                    relative_path=out_vo.relative_to(PROJECTS_DIR.parent).as_posix(),
+                    size_bytes=out_vo.stat().st_size, duration_seconds=vo_dur,
+                )
+                db.add(vo_asset)
+                db.flush()
+        elif voice_mode == "generate" and stp["narration"].strip():
             try:
                 step_voice = eff_voice
                 if any("\u0980" <= ch <= "\u09ff" for ch in stp["narration"]) and not step_voice.startswith("bn-"):
@@ -495,13 +527,13 @@ async def build_saas_tutorial_project(
             animation_json=json.dumps({"entrance": {"preset": "slideUp", "duration": 0.55, "delay": 0.1}}),
         ))
 
-        # Browser-Framed Screen Recording Clip + 3D Tilt Angle + SaaS Zoom Keyframes
+        # Browser-Framed Screen Recording Clip (exact 1280x720 16:9 + 32px header = 1280x752, zero crop)
         if clip_asset:
             tilt_dir = "left" if idx % 2 == 0 else "right"
             v_lyr = Layer(
                 scene_id=sc.id, asset_id=clip_asset.id, name=f"Screen Clip {idx+1}", layer_type="screen_recording",
-                x=960, y=545, width=1360, height=740, start_time=0.0, end_time=scene_dur, z_index=2,
-                style_json=json.dumps({"deviceFrame": "browser", "frameTitle": f"{title_base} — {step_label}", "borderRadius": 18, "shadow": shadow}),
+                x=960, y=535, width=1280, height=752, start_time=0.0, end_time=scene_dur, z_index=2,
+                style_json=json.dumps({"deviceFrame": "browser", "frameTitle": f"{title_base} — {step_label}", "objectFit": "contain", "borderRadius": 18, "shadow": shadow}),
                 animation_json=json.dumps({
                     "entrance": {"preset": "angleZoomIn", "duration": 0.65, "delay": 0.0, "direction": tilt_dir, "intensity": 0.9},
                     "advanced": {"preset": "angleZoom", "direction": tilt_dir, "intensity": 0.5} if add_zoom else {"preset": "none"},
@@ -525,14 +557,14 @@ async def build_saas_tutorial_project(
             has_box = isinstance(box, list) and len(box) == 4
             if has_box:
                 bx, by, bw, bh = [float(v) for v in box]
-                # Browser video frame sits at x=[280..1640], y=[207..915] (below 32px header)
-                ax = round(280.0 + ((bx + bw * 0.5) / 100.0) * 1360.0)
-                ay = round(207.0 + ((by + bh * 0.5) / 100.0) * 708.0)
-                aw = round(max(115.0, min(560.0, (bw / 100.0) * 1360.0 + 26.0)))
-                ah = round(max(46.0, min(260.0, (bh / 100.0) * 708.0 + 18.0)))
-                ax = max(220, min(1700, ax))
-                ay = max(220, min(860, ay))
-                pill_y = ay + int(ah * 0.5) + 44 if ay < 350 else ay - int(ah * 0.5) - 44
+                # Exact 16:9 video frame sits at x=[320..1600], y=[191..911] (below 32px header)
+                ax = round(320.0 + ((bx + bw * 0.5) / 100.0) * 1280.0)
+                ay = round(191.0 + ((by + bh * 0.5) / 100.0) * 720.0)
+                aw = round(max(110.0, min(520.0, (bw / 100.0) * 1280.0 + 22.0)))
+                ah = round(max(44.0, min(250.0, (bh / 100.0) * 720.0 + 16.0)))
+                ax = max(240, min(1680, ax))
+                ay = max(210, min(860, ay))
+                pill_y = ay + int(ah * 0.5) + 42 if ay < 350 else ay - int(ah * 0.5) - 42
 
                 db.add(Layer(
                     scene_id=sc.id, name="Highlight Area", layer_type="highlight_box", content="",
