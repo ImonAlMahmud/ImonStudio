@@ -657,13 +657,8 @@ async def build_saas_tutorial_project(
             cur_off = 0.0
             lk = "dark" if dark else "light"
             for idx, sc in enumerate(created_scenes):
-                if idx == 0:
-                    add_s(f"{lk}/transition/light_sweep_v1.wav", 0.05, 0.5)
-                else:
-                    add_s(f"{lk}/transition/push_slide_v{(idx % 2) + 1}.wav", max(0.0, cur_off - 0.12), 0.55)
-                add_s(f"{lk}/ui/pop_v{(idx % 3) + 1}.wav", cur_off + 0.1, 0.42)
                 if add_annotations:
-                    add_s(f"{lk}/emphasis/shimmer_v1.wav", cur_off + 0.85, 0.42)
+                    add_s(f"{lk}/ui/click_v{(idx % 2) + 1}.wav", cur_off + 1.85, 0.75)
                 cur_off += sc.duration_seconds
 
             sfx_wav = assets_dir / f"tutorial_sfx_{uuid.uuid4().hex[:6]}.wav"
