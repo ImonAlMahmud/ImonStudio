@@ -194,9 +194,17 @@ async def _generate_edge_tts(
         eff_voice = "bn-BD-NabanitaNeural" if is_fem else "bn-BD-PradeepNeural"
 
     out_mp3 = output_path.with_suffix(".mp3")
-    communicate = edge_tts.Communicate(text=text, voice=eff_voice, rate=rate or "+0%")
-    await communicate.save(str(out_mp3))
-    return out_mp3
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            communicate = edge_tts.Communicate(text=text, voice=eff_voice, rate=rate or "+0%")
+            await communicate.save(str(out_mp3))
+            return out_mp3
+        except Exception as exc:
+            last_err = exc
+            if attempt < 2:
+                await asyncio.sleep(1.0 * (attempt + 1))
+    raise last_err  # type: ignore[misc]
 
 
 def _generate_pyttsx3(text: str, output_path: Path, voice_id: str | None = None, rate: int = 175) -> Path:
