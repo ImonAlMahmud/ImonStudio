@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ZoomIn, ZoomOut, Maximize2, Grid, Crosshair, Square } from "lucide-react";
 import { Layer, Scene, SubtitleTrack, assetFileUrl } from "../lib/api";
 import {
@@ -140,6 +140,50 @@ const TerminalCard: React.FC<{
         })}
       </div>
     </div>
+  );
+};
+
+const SyncedVideo: React.FC<{
+  src: string;
+  localTime: number;
+  playing: boolean;
+  objectFit: any;
+  borderRadiusPx: number;
+}> = ({ src, localTime, playing, objectFit, borderRadiusPx }) => {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target = Math.max(0, localTime);
+    if (!playing) {
+      if (!el.paused) el.pause();
+      if (Math.abs(el.currentTime - target) > 0.06) {
+        try { el.currentTime = target; } catch {}
+      }
+    } else {
+      if (Math.abs(el.currentTime - target) > 0.4) {
+        try { el.currentTime = target; } catch {}
+      }
+      if (el.paused) {
+        el.play().catch(() => {});
+      }
+    }
+  }, [localTime, playing, src]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      playsInline
+      style={{
+        width: "100%",
+        height: "100%",
+        flex: 1,
+        objectFit,
+        borderRadius: `${borderRadiusPx}px`,
+        pointerEvents: "none",
+      }}
+    />
   );
 };
 
@@ -606,19 +650,30 @@ export const CanvasPreview: React.FC<Props> = ({
                   />
                 );
               } else if (layer.layer_type === "video" || layer.layer_type === "screen_recording") {
+                const framed = st.deviceFrame !== "none" && (st.deviceFrame === "browser" || layer.layer_type === "screen_recording");
+                const rad = cs.borderRadius > 0 ? cs.borderRadius : framed ? 18 : 0;
                 inner = layer.asset_id ? (
-                  <video
-                    src={assetFileUrl(layer.asset_id)}
-                    muted
-                    playsInline
+                  <div
                     style={{
                       width: "100%",
                       height: "100%",
-                      objectFit: (st.objectFit as any) || "cover",
-                      borderRadius: `${cs.borderRadius * scaleFactor}px`,
-                      pointerEvents: "none",
+                      display: "flex",
+                      flexDirection: "column",
+                      borderRadius: `${rad * scaleFactor}px`,
+                      overflow: "hidden",
+                      boxShadow: st.shadow || `0 ${20 * scaleFactor}px ${56 * scaleFactor}px rgba(0,0,0,0.45)`,
+                      border: framed ? `${Math.max(1, scaleFactor)}px solid rgba(255,255,255,0.16)` : undefined,
                     }}
-                  />
+                  >
+                    {framed && <BrowserChrome scaleFactor={scaleFactor} title={st.frameTitle || layer.name} />}
+                    <SyncedVideo
+                      src={assetFileUrl(layer.asset_id)}
+                      localTime={Math.max(0, sceneTime - layer.start_time)}
+                      playing={playing}
+                      objectFit={(st.objectFit as any) || "cover"}
+                      borderRadiusPx={framed ? 0 : cs.borderRadius * scaleFactor}
+                    />
+                  </div>
                 ) : (
                   <div style={{ width: "100%", height: "100%", border: "2px dashed #0d9488", display: "grid", placeItems: "center", color: "#5eead4", fontSize: 11 }}>
                     No Video
